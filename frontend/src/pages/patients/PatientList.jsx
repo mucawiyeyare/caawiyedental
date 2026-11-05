@@ -21,7 +21,17 @@ import {
   Edit2,
   Trash2,
   XCircle,
-  Stethoscope
+  Stethoscope,
+  ArrowLeft,
+  X,
+  User,
+  Phone,
+  Calendar,
+  MapPin,
+  Droplet,
+  ShieldAlert,
+  HeartPulse,
+  Sparkles
 } from 'lucide-react';
 
 const BLOOD_GROUPS = [
@@ -542,9 +552,9 @@ const PatientList = () => {
         /* ═══════════════════════════════════════════════════════
             VIEW 2: DEDICATED COMPACT FULL-PAGE CARD (No scroll)
         ════════════════════════════════════════════════════════ */
-        <div className="max-w-4xl mx-auto">
+        <div className="max-w-4xl mx-auto py-2">
           {/* Clean White Registration Card */}
-          <div className="bg-white rounded-2xl border border-slate-100 shadow-xs p-5 sm:p-7 md:p-8">
+          <div className="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-6 sm:p-8 md:p-9">
             
             {/* ════ SUCCESS SCREEN ════ */}
             {panelMode === 'register-success' && newlyRegisteredPatient ? (
@@ -632,28 +642,53 @@ const PatientList = () => {
               </div>
             ) : (
               <>
-                {/* Centered Icon Badge */}
-                <div className={`w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-2 border shadow-2xs ${panelMode === 'edit' ? 'bg-amber-50 text-amber-600 border-amber-100/80' : 'bg-blue-50 text-blue-600 border-blue-100/80'}`}>
-                  {panelMode === 'edit' ? (
-                    <Edit2 className="w-5 h-5" />
-                  ) : (
-                    <svg className="w-6 h-6 text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M12 2C8.5 2 6 4.5 6 8.5c0 3.5 1 7.5 2 12.5 1 0 2-2 4-2s3 2 4 2c1-5 2-9 2-12.5C18 4.5 15.5 2 12 2z" />
-                    </svg>
-                  )}
+                {/* Top Action Header: Back button + Mode Pill + Close button */}
+                <div className="flex items-center justify-between pb-4 mb-4 border-b border-slate-100">
+                  <button
+                    type="button"
+                    onClick={closePanel}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50 font-bold text-xs transition cursor-pointer shadow-2xs"
+                  >
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                    <span>Back to Patients</span>
+                  </button>
+
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-blue-50 text-blue-700 text-[11px] font-bold rounded-full border border-blue-100">
+                    <Sparkles className="w-3 h-3 text-blue-500" />
+                    <span>{panelMode === 'edit' ? 'Edit Mode' : panelMode === 'visit' ? 'Queue Visit' : 'Patient Registration'}</span>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={closePanel}
+                    className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition cursor-pointer"
+                    title="Close"
+                  >
+                    <X className="w-4.5 h-4.5" />
+                  </button>
                 </div>
 
-                {/* Title & Subtitle */}
-                <h2 className="text-xl font-black text-slate-900 tracking-tight text-center">
-                  {panelMode === 'register' && 'Register New Patient'}
-                  {panelMode === 'edit' && `Edit Patient: ${editingPatient?.name}`}
-                  {panelMode === 'visit' && 'New Patient Visit Check-In'}
-                </h2>
-                <p className="text-[11px] text-slate-400 text-center mt-0.5 mb-4">
-                  {panelMode === 'register' && 'Fill in the details below to register a new dental patient.'}
-                  {panelMode === 'edit' && `Update the information for ${editingPatient?.patient_number || 'this patient'}.`}
-                  {panelMode === 'visit' && `Assign doctor and queue for ${selectedPatient?.name || 'patient'}.`}
-                </p>
+                {/* Centered Icon Badge & Heading */}
+                <div className="text-center mb-5">
+                  <div className={`w-12 h-12 rounded-2xl flex items-center justify-center mx-auto mb-2.5 border shadow-2xs ${panelMode === 'edit' ? 'bg-amber-50 text-amber-600 border-amber-200' : 'bg-blue-50 text-blue-600 border-blue-200'}`}>
+                    {panelMode === 'edit' ? (
+                      <Edit2 className="w-5 h-5" />
+                    ) : (
+                      <UserPlus className="w-5 h-5 text-blue-600" />
+                    )}
+                  </div>
+
+                  <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+                    {panelMode === 'register' && 'Register New Patient'}
+                    {panelMode === 'edit' && `Edit Patient: ${editingPatient?.name}`}
+                    {panelMode === 'visit' && 'New Patient Visit Check-In'}
+                  </h2>
+                  <p className="text-xs text-slate-400 mt-1">
+                    {panelMode === 'register' && 'Fill in the details below to register a new dental patient.'}
+                    {panelMode === 'edit' && `Update the information for ${editingPatient?.patient_number || 'this patient'}.`}
+                    {panelMode === 'visit' && `Assign doctor and queue for ${selectedPatient?.name || 'patient'}.`}
+                  </p>
+                </div>
 
                 {/* Global Error Banner */}
                 {formError && (
@@ -665,130 +700,163 @@ const PatientList = () => {
 
                 {/* ════ REGISTRATION FORM ════ */}
                 {(panelMode === 'register' || panelMode === 'edit') && (
-                  <form onSubmit={panelMode === 'edit' ? handleEditSubmit : handleRegisterSubmit} className="space-y-3.5 text-xs">
-                    {/* 1. Personal Information */}
-                    <div>
-                      <h3 className="text-xs font-bold text-blue-600 mb-2">
-                        Personal Information
-                      </h3>
-                      <div className="space-y-2.5">
-                        {/* Row 1: Full Name (1/3), Telephone Number (1/3), Age (1/3) */}
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                          <div>
-                            <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                              Full Name *
-                            </label>
+                  <form onSubmit={panelMode === 'edit' ? handleEditSubmit : handleRegisterSubmit} className="space-y-4 text-xs">
+                    
+                    {/* ── 1. Personal Information Section ── */}
+                    <div className="bg-slate-50/60 rounded-2xl p-4 sm:p-5 border border-slate-200/60 space-y-3.5">
+                      <div className="flex items-center gap-2 pb-2.5 border-b border-slate-200/60">
+                        <div className="w-6 h-6 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-xs">
+                          <User className="w-3.5 h-3.5" />
+                        </div>
+                        <h3 className="text-xs font-bold text-slate-800 tracking-wide uppercase">
+                          Personal Information
+                        </h3>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5">
+                        {/* Full Name: 6 cols (50%) */}
+                        <div className="md:col-span-6">
+                          <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                            Full Name <span className="text-rose-500">*</span>
+                          </label>
+                          <div className="relative">
+                            <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
                             <input
                               required
                               type="text"
                               value={formData.name}
                               onChange={(e) => pf('name', e.target.value)}
                               placeholder="e.g. Abdirahman Mohamed"
-                              className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 bg-white transition"
+                              className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 bg-white transition shadow-2xs font-medium"
                             />
                           </div>
+                        </div>
 
-                          {/* Telephone Number with Real-time Uniqueness Validation */}
-                          <div>
-                            <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                              Telephone Number *
-                            </label>
-                            <div className="relative">
-                              <input
-                                required
-                                type="tel"
-                                value={formData.telephone}
-                                onChange={(e) => pf('telephone', e.target.value)}
-                                placeholder="e.g. +252 61 7000000"
-                                className={`w-full px-3.5 py-2 rounded-xl border text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none transition ${
-                                  phoneStatus === 'existing'
-                                    ? 'border-amber-400 ring-1 ring-amber-200 bg-amber-50/20'
-                                    : phoneStatus === 'available'
-                                    ? 'border-emerald-500 ring-1 ring-emerald-100 bg-white focus:border-emerald-600'
-                                    : 'border-slate-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 bg-white'
-                                }`}
-                              />
-                              {phoneStatus === 'checking' && (
-                                <div className="absolute right-3 top-1/2 -translate-y-1/2">
-                                  <div className="w-3 h-3 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
-                                </div>
-                              )}
-                            </div>
-
-                            {/* Real-time Phone Validation Feedback & Existing Patient Action Bar */}
-                            {phoneStatus === 'existing' && existingPatient && (
-                              <div className="mt-2 p-2.5 bg-amber-50/90 border border-amber-200 rounded-xl space-y-2 animate-in fade-in duration-150">
-                                <div className="flex items-start gap-1.5 text-xs text-amber-900">
-                                  <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                                  <div>
-                                    <span className="font-bold text-[11px]">
-                                      Number already exists: {existingPatient.name} ({existingPatient.patient_number})
-                                    </span>
-                                    <p className="text-[10px] text-amber-700 mt-0.5">
-                                      Use existing profile, or continue below to register a new patient sharing this number.
-                                    </p>
-                                  </div>
-                                </div>
-
-                                <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                                  <button
-                                    type="button"
-                                    onClick={() => openNewVisit(existingPatient)}
-                                    className="px-2.5 py-1 bg-blue-600 hover:bg-blue-700 text-white font-bold text-[11px] rounded-lg transition shadow-2xs cursor-pointer"
-                                  >
-                                    + Start Visit for {existingPatient.name}
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => navigate(`/patients/${existingPatient._id}`)}
-                                    className="px-2.5 py-1 bg-slate-200/80 hover:bg-slate-300 text-slate-800 font-bold text-[11px] rounded-lg transition cursor-pointer"
-                                  >
-                                    View Profile
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setFormData((prev) => ({
-                                        ...prev,
-                                        name: existingPatient.name || prev.name,
-                                        age: existingPatient.age || prev.age,
-                                        gender: existingPatient.gender || prev.gender,
-                                        address: existingPatient.address || prev.address,
-                                        emergency_contact: existingPatient.emergency_contact || prev.emergency_contact,
-                                        medical_info: {
-                                          blood_group: existingPatient.medical_info?.blood_group || prev.medical_info?.blood_group || '',
-                                          allergies: Array.isArray(existingPatient.medical_info?.allergies)
-                                            ? existingPatient.medical_info.allergies.join(', ')
-                                            : existingPatient.medical_info?.allergies || prev.medical_info?.allergies || '',
-                                          chronic_conditions: Array.isArray(existingPatient.medical_info?.chronic_conditions)
-                                            ? existingPatient.medical_info.chronic_conditions.join(', ')
-                                            : existingPatient.medical_info?.chronic_conditions || prev.medical_info?.chronic_conditions || '',
-                                          bleeding_disorder: existingPatient.medical_info?.bleeding_disorder ?? prev.medical_info?.bleeding_disorder ?? false,
-                                          pregnant: existingPatient.medical_info?.pregnant ?? prev.medical_info?.pregnant ?? false,
-                                          notes: existingPatient.medical_info?.notes || prev.medical_info?.notes || ''
-                                        }
-                                      }));
-                                    }}
-                                    className="px-2.5 py-1 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold text-[11px] rounded-lg transition cursor-pointer"
-                                  >
-                                    Load Data
-                                  </button>
-                                </div>
+                        {/* Telephone Number: 6 cols (50%) */}
+                        <div className="md:col-span-6">
+                          <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                            Telephone Number <span className="text-rose-500">*</span>
+                          </label>
+                          <div className="relative">
+                            <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+                            <input
+                              required
+                              type="tel"
+                              value={formData.telephone}
+                              onChange={(e) => pf('telephone', e.target.value)}
+                              placeholder="e.g. +252 61 7000000"
+                              className={`w-full pl-10 pr-9 py-2.5 rounded-xl border text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none transition shadow-2xs font-medium ${
+                                phoneStatus === 'existing'
+                                  ? 'border-amber-400 ring-2 ring-amber-100 bg-amber-50/20'
+                                  : phoneStatus === 'available'
+                                  ? 'border-emerald-500 ring-2 ring-emerald-100 bg-white focus:border-emerald-600'
+                                  : 'border-slate-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 bg-white'
+                              }`}
+                            />
+                            {phoneStatus === 'checking' && (
+                              <div className="absolute right-3.5 top-1/2 -translate-y-1/2">
+                                <div className="w-3.5 h-3.5 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
                               </div>
                             )}
-
                             {phoneStatus === 'available' && (
-                              <p className="text-[10px] font-semibold text-emerald-600 flex items-center gap-1 mt-1 animate-in fade-in duration-150">
-                                <CheckCircle2 className="w-3 h-3 shrink-0" />
-                                <span>Telephone number is available.</span>
-                              </p>
+                              <CheckCircle2 className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-emerald-500 pointer-events-none" />
                             )}
                           </div>
 
-                          <div>
-                            <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                              Age *
-                            </label>
+                          {/* Existing Patient Action Bar */}
+                          {phoneStatus === 'existing' && existingPatient && (
+                            <div className="mt-2.5 p-3 bg-amber-50/90 border border-amber-200 rounded-xl space-y-2 animate-in fade-in duration-150">
+                              <div className="flex items-start gap-2 text-xs text-amber-900">
+                                <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                                <div>
+                                  <span className="font-bold text-[11px] block">
+                                    Number already exists: {existingPatient.name} ({existingPatient.patient_number})
+                                  </span>
+                                  <p className="text-[10px] text-amber-700 mt-0.5">
+                                    Use existing profile, or continue below to register a new patient sharing this number.
+                                  </p>
+                                </div>
+                              </div>
+
+                              <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                                <button
+                                  type="button"
+                                  onClick={() => openNewVisit(existingPatient)}
+                                  className="px-2.5 py-1 bg-blue-600 hover:bg-blue-700 text-white font-bold text-[11px] rounded-lg transition shadow-2xs cursor-pointer"
+                                >
+                                  + Start Visit for {existingPatient.name}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => navigate(`/patients/${existingPatient._id}`)}
+                                  className="px-2.5 py-1 bg-slate-200/80 hover:bg-slate-300 text-slate-800 font-bold text-[11px] rounded-lg transition cursor-pointer"
+                                >
+                                  View Profile
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setFormData((prev) => ({
+                                      ...prev,
+                                      name: existingPatient.name || prev.name,
+                                      age: existingPatient.age || prev.age,
+                                      gender: existingPatient.gender || prev.gender,
+                                      address: existingPatient.address || prev.address,
+                                      emergency_contact: existingPatient.emergency_contact || prev.emergency_contact,
+                                      medical_info: {
+                                        blood_group: existingPatient.medical_info?.blood_group || prev.medical_info?.blood_group || '',
+                                        allergies: Array.isArray(existingPatient.medical_info?.allergies)
+                                          ? existingPatient.medical_info.allergies.join(', ')
+                                          : existingPatient.medical_info?.allergies || prev.medical_info?.allergies || '',
+                                        chronic_conditions: Array.isArray(existingPatient.medical_info?.chronic_conditions)
+                                          ? existingPatient.medical_info.chronic_conditions.join(', ')
+                                          : existingPatient.medical_info?.chronic_conditions || prev.medical_info?.chronic_conditions || '',
+                                        bleeding_disorder: existingPatient.medical_info?.bleeding_disorder ?? prev.medical_info?.bleeding_disorder ?? false,
+                                        pregnant: existingPatient.medical_info?.pregnant ?? prev.medical_info?.pregnant ?? false,
+                                        notes: existingPatient.medical_info?.notes || prev.medical_info?.notes || ''
+                                      }
+                                    }));
+                                  }}
+                                  className="px-2.5 py-1 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold text-[11px] rounded-lg transition cursor-pointer"
+                                >
+                                  Load Data
+                                </button>
+                              </div>
+                            </div>
+                          )}
+
+                          {phoneStatus === 'available' && (
+                            <p className="text-[11px] font-semibold text-emerald-600 flex items-center gap-1 mt-1.5 animate-in fade-in duration-150">
+                              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                              <span>Telephone number is available.</span>
+                            </p>
+                          )}
+                        </div>
+
+                        {/* Gender: 3 cols (25%) */}
+                        <div className="md:col-span-3">
+                          <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                            Gender <span className="text-rose-500">*</span>
+                          </label>
+                          <select
+                            required
+                            value={formData.gender}
+                            onChange={(e) => pf('gender', e.target.value)}
+                            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-800 font-medium focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 bg-white transition cursor-pointer shadow-2xs"
+                          >
+                            <option value="">Select gender</option>
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                          </select>
+                        </div>
+
+                        {/* Age: 3 cols (25%) */}
+                        <div className="md:col-span-3">
+                          <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                            Age <span className="text-rose-500">*</span>
+                          </label>
+                          <div className="relative">
+                            <Calendar className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
                             <input
                               required
                               type="number"
@@ -797,111 +865,126 @@ const PatientList = () => {
                               value={formData.age}
                               onChange={(e) => pf('age', e.target.value)}
                               placeholder="e.g. 28"
-                              className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 bg-white transition"
+                              className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-800 font-medium placeholder:text-slate-400 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 bg-white transition shadow-2xs"
                             />
                           </div>
                         </div>
 
-                        {/* Row 2: Gender (1/3) and Residential Address (2/3) */}
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                          <div>
-                            <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                              Gender *
-                            </label>
-                            <select
-                              value={formData.gender}
-                              onChange={(e) => pf('gender', e.target.value)}
-                              className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 bg-white transition cursor-pointer"
-                            >
-                              <option value="">Select gender</option>
-                              <option value="Male">Male</option>
-                              <option value="Female">Female</option>
-                            </select>
-                          </div>
-                          <div className="md:col-span-2">
-                            <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                              Residential Address / District *
-                            </label>
+                        {/* Residential Address: 6 cols (50%) */}
+                        <div className="md:col-span-6">
+                          <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                            Residential Address / District <span className="text-rose-500">*</span>
+                          </label>
+                          <div className="relative">
+                            <MapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
                             <input
                               type="text"
                               value={formData.address}
                               onChange={(e) => pf('address', e.target.value)}
                               placeholder="e.g. Wadajir District, Mogadishu"
-                              className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 bg-white transition"
+                              className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-800 font-medium placeholder:text-slate-400 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 bg-white transition shadow-2xs"
                             />
                           </div>
                         </div>
                       </div>
                     </div>
 
-                    {/* 2. Medical & Dental Health */}
-                    <div>
-                      <h3 className="text-xs font-bold text-blue-600 mb-2 mt-1">
-                        Medical & Dental Health
-                      </h3>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                        <div>
-                          <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                    {/* ── 2. Medical & Dental Health Section ── */}
+                    <div className="bg-slate-50/60 rounded-2xl p-4 sm:p-5 border border-slate-200/60 space-y-3.5">
+                      <div className="flex items-center gap-2 pb-2.5 border-b border-slate-200/60">
+                        <div className="w-6 h-6 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center font-bold text-xs">
+                          <HeartPulse className="w-3.5 h-3.5" />
+                        </div>
+                        <h3 className="text-xs font-bold text-slate-800 tracking-wide uppercase">
+                          Medical & Dental Health
+                        </h3>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5">
+                        {/* Blood Group: 6 cols (50%) */}
+                        <div className="md:col-span-6">
+                          <label className="block text-xs font-bold text-slate-700 mb-1.5">
                             Blood Group
                           </label>
-                          <select
-                            value={formData.medical_info.blood_group || ''}
-                            onChange={(e) => pf('medical_info.blood_group', e.target.value)}
-                            className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 bg-white transition cursor-pointer"
-                          >
-                            {BLOOD_GROUPS.map((bg) => (
-                              <option key={bg.value} value={bg.value}>
-                                {bg.label}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-                        <div>
-                          <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                            Known Drug Allergies (comma separated)
-                          </label>
-                          <input
-                            type="text"
-                            value={formData.medical_info.allergies}
-                            onChange={(e) => pf('medical_info.allergies', e.target.value)}
-                            placeholder="e.g. Penicillin, Latex, Aspirin"
-                            className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 bg-white transition"
-                          />
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* 3. Visit Information (only for registration, not edit) */}
-                    {panelMode === 'register' && (
-                      <div>
-                        <h3 className="text-xs font-bold text-blue-600 mb-2 mt-1">
-                          Visit Information
-                        </h3>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                          <div>
-                            <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                              Assign Doctor *
-                            </label>
+                          <div className="relative">
+                            <Droplet className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-rose-500 pointer-events-none" />
                             <select
-                              required
-                              value={formData.doctor_id}
-                              onChange={(e) => pf('doctor_id', e.target.value)}
-                              className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 bg-white transition cursor-pointer"
+                              value={formData.medical_info.blood_group || ''}
+                              onChange={(e) => pf('medical_info.blood_group', e.target.value)}
+                              className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 bg-white transition cursor-pointer shadow-2xs"
                             >
-                              <option value="">-- Select Attending Doctor --</option>
-                              {doctors.map((d) => (
-                                <option key={d._id} value={d._id}>
-                                  Dr. {d.full_name || d.username} ({d.employee_id?.specialization || 'Dental Surgeon'})
+                              {BLOOD_GROUPS.map((bg) => (
+                                <option key={bg.value} value={bg.value}>
+                                  {bg.label}
                                 </option>
                               ))}
                             </select>
                           </div>
-                          <div>
-                            <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                              Consultation Fee ($)
+                        </div>
+
+                        {/* Known Drug Allergies: 6 cols (50%) */}
+                        <div className="md:col-span-6">
+                          <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                            Known Drug Allergies <span className="text-[11px] font-normal text-slate-400">(comma separated)</span>
+                          </label>
+                          <div className="relative">
+                            <ShieldAlert className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-amber-500 pointer-events-none" />
+                            <input
+                              type="text"
+                              value={formData.medical_info.allergies}
+                              onChange={(e) => pf('medical_info.allergies', e.target.value)}
+                              placeholder="e.g. Penicillin, Latex, Aspirin"
+                              className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-800 font-medium placeholder:text-slate-400 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 bg-white transition shadow-2xs"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* ── 3. Visit Information Section (Only on Register) ── */}
+                    {panelMode === 'register' && (
+                      <div className="bg-slate-50/60 rounded-2xl p-4 sm:p-5 border border-slate-200/60 space-y-3.5">
+                        <div className="flex items-center gap-2 pb-2.5 border-b border-slate-200/60">
+                          <div className="w-6 h-6 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-xs">
+                            <Stethoscope className="w-3.5 h-3.5" />
+                          </div>
+                          <h3 className="text-xs font-bold text-slate-800 tracking-wide uppercase">
+                            Visit Information
+                          </h3>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5">
+                          {/* Assign Doctor: 6 cols (50%) */}
+                          <div className="md:col-span-6">
+                            <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                              Assign Doctor <span className="text-rose-500">*</span>
                             </label>
                             <div className="relative">
-                              <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
+                              <Stethoscope className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-indigo-500 pointer-events-none" />
+                              <select
+                                required
+                                value={formData.doctor_id}
+                                onChange={(e) => pf('doctor_id', e.target.value)}
+                                className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 bg-white transition cursor-pointer shadow-2xs"
+                              >
+                                <option value="">-- Select Attending Doctor --</option>
+                                {doctors.map((d) => (
+                                  <option key={d._id} value={d._id}>
+                                    Dr. {d.full_name || d.username} ({d.employee_id?.specialization || 'Dental Surgeon'})
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                          </div>
+
+                          {/* Consultation Fee ($): 6 cols (50%) */}
+                          <div className="md:col-span-6">
+                            <label className="block text-xs font-bold text-slate-700 mb-1.5 flex items-center justify-between">
+                              <span>Consultation Fee ($)</span>
+                              <span className="text-[10px] text-slate-400 font-normal">Adjustable</span>
+                            </label>
+                            <div className="relative">
+                              <DollarSign className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-emerald-600 pointer-events-none" />
                               <input
                                 type="number"
                                 min="0"
@@ -909,10 +992,10 @@ const PatientList = () => {
                                 value={formData.consultation_fee}
                                 onChange={(e) => pf('consultation_fee', e.target.value)}
                                 placeholder="3"
-                                className="w-full pl-8 pr-3.5 py-2 rounded-xl border border-slate-200 text-xs text-slate-800 font-bold placeholder:text-slate-400 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 bg-white transition"
+                                className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 bg-white transition shadow-2xs"
                               />
                             </div>
-                            <p className="text-[10px] text-slate-400 mt-0.5">
+                            <p className="text-[11px] text-slate-400 mt-1">
                               Default $3. Cashier or doctor can change this amount.
                             </p>
                           </div>
@@ -920,35 +1003,35 @@ const PatientList = () => {
                       </div>
                     )}
 
-                    {/* Primary Full-Width Submit Button */}
-                    <div className={`pt-2 ${panelMode === 'edit' ? 'flex gap-2.5' : ''}`}>
-                      {panelMode === 'edit' && (
-                        <button
-                          type="button"
-                          onClick={closePanel}
-                          className="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition cursor-pointer"
-                        >
-                          Cancel
-                        </button>
-                      )}
+                    {/* ── Submit & Action Buttons ── */}
+                    <div className="pt-3 flex flex-col-reverse sm:flex-row items-center justify-between gap-3">
+                      <button
+                        type="button"
+                        onClick={closePanel}
+                        className="w-full sm:w-auto px-5 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-xs transition cursor-pointer shadow-2xs"
+                      >
+                        Cancel
+                      </button>
+
                       <button
                         type="submit"
                         disabled={submitting || (panelMode === 'register' && phoneStatus === 'taken')}
-                        className="flex-1 w-full py-2.5 bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold text-xs rounded-xl flex items-center justify-center gap-2 shadow-sm shadow-blue-500/20 transition cursor-pointer disabled:opacity-50"
+                        className="w-full sm:w-auto px-8 py-2.5 bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold text-xs rounded-xl flex items-center justify-center gap-2 shadow-md shadow-blue-500/20 transition cursor-pointer disabled:opacity-50"
                       >
                         {panelMode === 'edit' ? (
                           <>
-                            <Edit2 className="w-3.5 h-3.5" />
+                            <Edit2 className="w-4 h-4" />
                             <span>{submitting ? 'Saving...' : 'Update Patient'}</span>
                           </>
                         ) : (
                           <>
-                            <UserPlus className="w-3.5 h-3.5" />
+                            <UserPlus className="w-4 h-4" />
                             <span>{submitting ? 'Registering...' : 'Register & Start Visit'}</span>
                           </>
                         )}
                       </button>
                     </div>
+
                   </form>
                 )}
 
