@@ -1,12 +1,8 @@
 import mongoose from 'mongoose';
 
+// NOTE: Embedded sub-document - tenant isolation is enforced by the parent
+// Prescription.tenant_id, so items must NOT require their own tenant_id.
 const prescriptionItemSchema = new mongoose.Schema({
-  tenant_id: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'Tenant',
-    required: true,
-    index: true
-  },
   medicine_id: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Medicine'
