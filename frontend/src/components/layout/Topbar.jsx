@@ -206,6 +206,199 @@ const Topbar = ({ onToggleSidebar, onOpenProfile }) => {
     (searchResults?.visits?.length || 0) +
     (searchResults?.services?.length || 0);
 
+  // ── 1. Workable Global Search Box with Live Results Dropdown (Desktop) ──
+  // Clinic side: rendered on the left next to the hamburger (white field, icon on the right).
+  // Super Admin: rendered on the right (original style).
+  const desktopSearch = (
+  <div className="relative hidden sm:block" ref={searchRef}>
+    <form onSubmit={handleSearchSubmit}>
+      <div
+        className={
+          isSuperAdmin
+            ? 'flex items-center gap-2 rounded-xl px-3.5 py-2 w-56 lg:w-80 transition-all bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus-within:ring-2 focus-within:ring-slate-400 dark:focus-within:ring-slate-600'
+            : 'flex items-center gap-2 rounded-lg px-3.5 py-2.5 w-60 md:w-72 lg:w-[300px] transition-all bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/15'
+        }
+      >
+        <Search className={`w-4 h-4 text-slate-400 dark:text-slate-500 shrink-0 ${isSuperAdmin ? '' : 'order-last'}`} />
+        <input
+          type="text"
+          value={searchVal}
+          onChange={e => setSearchVal(e.target.value)}
+          onFocus={() => {
+            if (searchVal.trim()) setIsSearchOpen(true);
+          }}
+          placeholder={isSuperAdmin ? 'Search patient, invoice, etc...' : 'Search patients, invoices, visits...'}
+          className="flex-1 bg-transparent text-xs text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 outline-none font-medium"
+        />
+        {searchVal && (
+          <button
+            type="button"
+            onClick={() => {
+              setSearchVal('');
+              setIsSearchOpen(false);
+            }}
+            className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        )}
+      </div>
+    </form>
+
+    {/* Live Search Results Popover */}
+    {isSearchOpen && (
+      <div className="absolute left-0 top-full mt-2 w-80 lg:w-96 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 py-2.5 z-50 animate-in fade-in zoom-in-95 duration-150 max-h-[480px] overflow-y-auto">
+        {searchLoading ? (
+          <div className="flex items-center justify-center py-8 text-xs text-slate-400 gap-2">
+            <div className="w-4 h-4 border-2 border-slate-900 dark:border-white border-t-transparent rounded-full animate-spin"></div>
+            <span>Searching system records...</span>
+          </div>
+        ) : totalResultsCount === 0 ? (
+          <div className="text-center py-8 text-xs text-slate-400">
+            <Search className="w-6 h-6 text-slate-300 mx-auto mb-1.5" />
+            <p className="font-semibold text-slate-600">No results found for "{searchVal}"</p>
+            <p className="text-[11px] text-slate-400 mt-0.5">Press Enter to search in Patients register</p>
+          </div>
+        ) : (
+          <div className="space-y-3 text-xs">
+            {/* Patients Section */}
+            {searchResults?.patients?.length > 0 && (
+              <div className="px-3">
+                <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-2 mb-1 flex items-center gap-1.5">
+                  <Users className="w-3 h-3 text-blue-600" />
+                  <span>Patients ({searchResults.patients.length})</span>
+                </div>
+                <div className="space-y-1">
+                  {searchResults.patients.map(p => (
+                    <div
+                      key={p._id}
+                      onClick={() => {
+                        setIsSearchOpen(false);
+                        navigate(`/patients?search=${encodeURIComponent(p.patient_number || p.name)}`);
+                      }}
+                      className="p-2 rounded-xl hover:bg-blue-50 cursor-pointer flex items-center justify-between transition"
+                    >
+                      <div className="min-w-0">
+                        <span className="font-bold text-slate-900 block truncate">{p.name}</span>
+                        <span className="text-[11px] text-slate-400">{p.patient_number} • {p.telephone}</span>
+                      </div>
+                      <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-100 text-blue-800">
+                        {p.gender || 'Patient'}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Invoices Section */}
+            {searchResults?.invoices?.length > 0 && (
+              <div className="px-3 pt-2 border-t border-slate-100">
+                <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-2 mb-1 flex items-center gap-1.5">
+                  <FileText className="w-3 h-3 text-emerald-600" />
+                  <span>Invoices ({searchResults.invoices.length})</span>
+                </div>
+                <div className="space-y-1">
+                  {searchResults.invoices.map(inv => (
+                    <div
+                      key={inv._id}
+                      onClick={() => {
+                        setIsSearchOpen(false);
+                        navigate(`/billing?search=${encodeURIComponent(inv.invoice_number)}`);
+                      }}
+                      className="p-2 rounded-xl hover:bg-emerald-50 cursor-pointer flex items-center justify-between transition"
+                    >
+                      <div className="min-w-0">
+                        <span className="font-mono font-bold text-slate-900 block">{inv.invoice_number}</span>
+                        <span className="text-[11px] text-slate-400">{inv.patient_id?.name || 'Patient'}</span>
+                      </div>
+                      <div className="text-right">
+                        <span className="font-bold text-slate-900 font-mono text-[11px] block">${(inv.balance || inv.total_amount || 0).toFixed(2)}</span>
+                        <span className="text-[10px] text-emerald-600 font-semibold">{inv.status}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Visits Section */}
+            {searchResults?.visits?.length > 0 && (
+              <div className="px-3 pt-2 border-t border-slate-100">
+                <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-2 mb-1 flex items-center gap-1.5">
+                  <Clock className="w-3 h-3 text-indigo-600" />
+                  <span>Visits ({searchResults.visits.length})</span>
+                </div>
+                <div className="space-y-1">
+                  {searchResults.visits.map(v => (
+                    <div
+                      key={v._id}
+                      onClick={() => {
+                        setIsSearchOpen(false);
+                        navigate('/visits');
+                      }}
+                      className="p-2 rounded-xl hover:bg-indigo-50 cursor-pointer flex items-center justify-between transition"
+                    >
+                      <div className="min-w-0">
+                        <span className="font-bold text-slate-900 block truncate">{v.patient_id?.name || 'Patient'}</span>
+                        <span className="text-[11px] text-slate-400">{v.visit_number} • {v.reason}</span>
+                      </div>
+                      <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-indigo-100 text-indigo-800">
+                        {v.status}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Dental Services Section */}
+            {searchResults?.services?.length > 0 && (
+              <div className="px-3 pt-2 border-t border-slate-100">
+                <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-2 mb-1 flex items-center gap-1.5">
+                  <Sparkles className="w-3 h-3 text-purple-600" />
+                  <span>Dental Procedures ({searchResults.services.length})</span>
+                </div>
+                <div className="space-y-1">
+                  {searchResults.services.map(s => (
+                    <div
+                      key={s._id}
+                      onClick={() => {
+                        setIsSearchOpen(false);
+                        navigate('/services');
+                      }}
+                      className="p-2 rounded-xl hover:bg-purple-50 cursor-pointer flex items-center justify-between transition"
+                    >
+                      <div className="min-w-0">
+                        <span className="font-bold text-slate-900 block truncate">{s.service_name}</span>
+                        <span className="text-[11px] text-slate-400">{s.category} ({s.service_code || 'PRC'})</span>
+                      </div>
+                      <span className="font-bold text-purple-700 font-mono text-xs">
+                        ${s.price || 0}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Footer Action */}
+            <div className="p-2 pt-2 border-t border-slate-100 bg-slate-50/70 text-center rounded-b-xl">
+              <button
+                type="button"
+                onClick={handleSearchSubmit}
+                className="text-[11px] font-bold text-blue-600 hover:text-blue-700 transition cursor-pointer"
+              >
+                Press Enter or click here to view all in Patients →
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    )}
+  </div>
+  );
+
   return (
     <header
       className="h-[64px] sm:h-[70px] bg-white dark:bg-slate-900 px-3 sm:px-5 lg:px-7 flex items-center justify-between shrink-0 sticky top-0 z-30 relative border-b border-slate-200/80 dark:border-slate-800 shadow-xs transition-colors duration-200"
@@ -246,24 +439,37 @@ const Topbar = ({ onToggleSidebar, onOpenProfile }) => {
         </div>
       ) : null}
 
-      {/* Left: Hamburger (mobile only) + Clean Breadcrumb Title */}
-      <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+      {/* Left: Hamburger + (Clinic: search box | Super Admin: breadcrumb title) */}
+      <div className="flex items-center gap-2 sm:gap-4 min-w-0">
         <button
           onClick={onToggleSidebar}
-          className="lg:hidden p-2 text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-750 active:scale-95 rounded-xl transition cursor-pointer shrink-0 border border-slate-200/60 dark:border-slate-700"
+          className={
+            isSuperAdmin
+              ? 'lg:hidden p-2 text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-750 active:scale-95 rounded-xl transition cursor-pointer shrink-0 border border-slate-200/60 dark:border-slate-700'
+              : 'p-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95 rounded-lg transition cursor-pointer shrink-0'
+          }
           aria-label="Toggle navigation menu"
         >
           <Menu className="w-5 h-5" />
         </button>
-        <div className="flex items-center gap-2 min-w-0">
-          <span className="hidden sm:inline-block text-xs font-semibold text-slate-400 dark:text-slate-500 truncate max-w-[140px]">
-            {isSuperAdmin ? 'SODMAS' : (tenant?.display_name || tenant?.name || 'Snab Dental MS')}
-          </span>
-          <span className="hidden sm:inline-block text-xs text-slate-300 dark:text-slate-600">/</span>
-          <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white tracking-tight truncate">
-            {pageTitle}
-          </h2>
-        </div>
+        {isSuperAdmin ? (
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="hidden sm:inline-block text-xs font-semibold text-slate-400 dark:text-slate-500 truncate max-w-[140px]">
+              SODMAS
+            </span>
+            <span className="hidden sm:inline-block text-xs text-slate-300 dark:text-slate-600">/</span>
+            <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white tracking-tight truncate">
+              {pageTitle}
+            </h2>
+          </div>
+        ) : (
+          <>
+            {desktopSearch}
+            <h2 className="sm:hidden text-sm font-bold text-slate-900 dark:text-white tracking-tight truncate">
+              {pageTitle}
+            </h2>
+          </>
+        )}
       </div>
 
       {/* Right: Search + Bell + Calendar + Profile */}
@@ -278,190 +484,7 @@ const Topbar = ({ onToggleSidebar, onOpenProfile }) => {
           <Search className="w-4.5 h-4.5" />
         </button>
 
-        {/* ── 1. Workable Global Search Box with Live Results Dropdown (Desktop) ── */}
-        <div className="relative hidden sm:block" ref={searchRef}>
-          <form onSubmit={handleSearchSubmit}>
-            <div
-              className="flex items-center gap-2 rounded-xl px-3.5 py-2 w-56 lg:w-80 transition-all bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus-within:ring-2 focus-within:ring-slate-400 dark:focus-within:ring-slate-600"
-            >
-              <Search className="w-4 h-4 text-slate-400 dark:text-slate-500 shrink-0" />
-              <input
-                type="text"
-                value={searchVal}
-                onChange={e => setSearchVal(e.target.value)}
-                onFocus={() => {
-                  if (searchVal.trim()) setIsSearchOpen(true);
-                }}
-                placeholder="Search patient, invoice, etc..."
-                className="flex-1 bg-transparent text-xs text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 outline-none font-medium"
-              />
-              {searchVal && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSearchVal('');
-                    setIsSearchOpen(false);
-                  }}
-                  className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
-          </form>
-
-          {/* Live Search Results Popover */}
-          {isSearchOpen && (
-            <div className="absolute left-0 top-full mt-2 w-80 lg:w-96 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 py-2.5 z-50 animate-in fade-in zoom-in-95 duration-150 max-h-[480px] overflow-y-auto">
-              {searchLoading ? (
-                <div className="flex items-center justify-center py-8 text-xs text-slate-400 gap-2">
-                  <div className="w-4 h-4 border-2 border-slate-900 dark:border-white border-t-transparent rounded-full animate-spin"></div>
-                  <span>Searching system records...</span>
-                </div>
-              ) : totalResultsCount === 0 ? (
-                <div className="text-center py-8 text-xs text-slate-400">
-                  <Search className="w-6 h-6 text-slate-300 mx-auto mb-1.5" />
-                  <p className="font-semibold text-slate-600">No results found for "{searchVal}"</p>
-                  <p className="text-[11px] text-slate-400 mt-0.5">Press Enter to search in Patients register</p>
-                </div>
-              ) : (
-                <div className="space-y-3 text-xs">
-                  {/* Patients Section */}
-                  {searchResults?.patients?.length > 0 && (
-                    <div className="px-3">
-                      <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-2 mb-1 flex items-center gap-1.5">
-                        <Users className="w-3 h-3 text-blue-600" />
-                        <span>Patients ({searchResults.patients.length})</span>
-                      </div>
-                      <div className="space-y-1">
-                        {searchResults.patients.map(p => (
-                          <div
-                            key={p._id}
-                            onClick={() => {
-                              setIsSearchOpen(false);
-                              navigate(`/patients?search=${encodeURIComponent(p.patient_number || p.name)}`);
-                            }}
-                            className="p-2 rounded-xl hover:bg-blue-50 cursor-pointer flex items-center justify-between transition"
-                          >
-                            <div className="min-w-0">
-                              <span className="font-bold text-slate-900 block truncate">{p.name}</span>
-                              <span className="text-[11px] text-slate-400">{p.patient_number} • {p.telephone}</span>
-                            </div>
-                            <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-100 text-blue-800">
-                              {p.gender || 'Patient'}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Invoices Section */}
-                  {searchResults?.invoices?.length > 0 && (
-                    <div className="px-3 pt-2 border-t border-slate-100">
-                      <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-2 mb-1 flex items-center gap-1.5">
-                        <FileText className="w-3 h-3 text-emerald-600" />
-                        <span>Invoices ({searchResults.invoices.length})</span>
-                      </div>
-                      <div className="space-y-1">
-                        {searchResults.invoices.map(inv => (
-                          <div
-                            key={inv._id}
-                            onClick={() => {
-                              setIsSearchOpen(false);
-                              navigate(`/billing?search=${encodeURIComponent(inv.invoice_number)}`);
-                            }}
-                            className="p-2 rounded-xl hover:bg-emerald-50 cursor-pointer flex items-center justify-between transition"
-                          >
-                            <div className="min-w-0">
-                              <span className="font-mono font-bold text-slate-900 block">{inv.invoice_number}</span>
-                              <span className="text-[11px] text-slate-400">{inv.patient_id?.name || 'Patient'}</span>
-                            </div>
-                            <div className="text-right">
-                              <span className="font-bold text-slate-900 font-mono text-[11px] block">${(inv.balance || inv.total_amount || 0).toFixed(2)}</span>
-                              <span className="text-[10px] text-emerald-600 font-semibold">{inv.status}</span>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Visits Section */}
-                  {searchResults?.visits?.length > 0 && (
-                    <div className="px-3 pt-2 border-t border-slate-100">
-                      <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-2 mb-1 flex items-center gap-1.5">
-                        <Clock className="w-3 h-3 text-indigo-600" />
-                        <span>Visits ({searchResults.visits.length})</span>
-                      </div>
-                      <div className="space-y-1">
-                        {searchResults.visits.map(v => (
-                          <div
-                            key={v._id}
-                            onClick={() => {
-                              setIsSearchOpen(false);
-                              navigate('/visits');
-                            }}
-                            className="p-2 rounded-xl hover:bg-indigo-50 cursor-pointer flex items-center justify-between transition"
-                          >
-                            <div className="min-w-0">
-                              <span className="font-bold text-slate-900 block truncate">{v.patient_id?.name || 'Patient'}</span>
-                              <span className="text-[11px] text-slate-400">{v.visit_number} • {v.reason}</span>
-                            </div>
-                            <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-indigo-100 text-indigo-800">
-                              {v.status}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Dental Services Section */}
-                  {searchResults?.services?.length > 0 && (
-                    <div className="px-3 pt-2 border-t border-slate-100">
-                      <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-2 mb-1 flex items-center gap-1.5">
-                        <Sparkles className="w-3 h-3 text-purple-600" />
-                        <span>Dental Procedures ({searchResults.services.length})</span>
-                      </div>
-                      <div className="space-y-1">
-                        {searchResults.services.map(s => (
-                          <div
-                            key={s._id}
-                            onClick={() => {
-                              setIsSearchOpen(false);
-                              navigate('/services');
-                            }}
-                            className="p-2 rounded-xl hover:bg-purple-50 cursor-pointer flex items-center justify-between transition"
-                          >
-                            <div className="min-w-0">
-                              <span className="font-bold text-slate-900 block truncate">{s.service_name}</span>
-                              <span className="text-[11px] text-slate-400">{s.category} ({s.service_code || 'PRC'})</span>
-                            </div>
-                            <span className="font-bold text-purple-700 font-mono text-xs">
-                              ${s.price || 0}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Footer Action */}
-                  <div className="p-2 pt-2 border-t border-slate-100 bg-slate-50/70 text-center rounded-b-xl">
-                    <button
-                      type="button"
-                      onClick={handleSearchSubmit}
-                      className="text-[11px] font-bold text-blue-600 hover:text-blue-700 transition cursor-pointer"
-                    >
-                      Press Enter or click here to view all in Patients →
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-        </div>
+        {isSuperAdmin && desktopSearch}
 
         {/* ── 2. Notification Bell Popover ── */}
         <div className="relative" ref={notifRef}>
@@ -476,7 +499,7 @@ const Topbar = ({ onToggleSidebar, onOpenProfile }) => {
           >
             <Bell className="w-5 h-5" />
             {totalAlerts > 0 && (
-              <span className="absolute top-1 right-1 min-w-[16px] h-4 px-1 bg-rose-600 text-white rounded-full text-[9px] font-bold flex items-center justify-center shadow-xs">
+              <span className={`absolute top-1 right-1 min-w-[16px] h-4 px-1 text-white rounded-full text-[9px] font-bold flex items-center justify-center shadow-xs ${isSuperAdmin ? 'bg-rose-600' : 'bg-[#0d47c4] ring-2 ring-white dark:ring-slate-900'}`}>
                 {totalAlerts > 99 ? '99+' : totalAlerts}
               </span>
             )}
@@ -661,7 +684,7 @@ const Topbar = ({ onToggleSidebar, onOpenProfile }) => {
             }`}
           >
             {/* User Avatar Image Icon */}
-            <div className="w-8 h-8 rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 flex items-center justify-center font-semibold text-xs shrink-0 overflow-hidden shadow-2xs">
+            <div className={`rounded-full flex items-center justify-center font-semibold text-xs shrink-0 overflow-hidden ${isSuperAdmin ? 'w-8 h-8 bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-2xs' : 'w-10 h-10 bg-blue-50 dark:bg-blue-950/60 text-[#0d47c4] dark:text-blue-300 ring-1 ring-blue-100 dark:ring-blue-900'}`}>
               {user?.profile_image ? (
                 <img src={user.profile_image} alt="avatar" className="w-full h-full object-cover" />
               ) : (

@@ -19,6 +19,7 @@ import {
 
 const Layout = () => {
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+  const [isDesktopCollapsed, setIsDesktopCollapsed] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const { user, isSuperAdmin, tenant } = useAuth();
 
@@ -26,18 +27,28 @@ const Layout = () => {
     ? 'SODMAS SaaS Platform'
     : (tenant?.display_name || tenant?.name || 'Snab Dental MS');
 
+  // Hamburger: opens drawer on mobile, collapses/expands the sidebar on desktop (clinic side)
+  const handleToggleSidebar = () => {
+    if (!isSuperAdmin && window.innerWidth >= 1024) {
+      setIsDesktopCollapsed((c) => !c);
+    } else {
+      setIsMobileSidebarOpen(true);
+    }
+  };
+
   return (
-    <div className="flex h-screen w-screen overflow-hidden bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans transition-colors">
+    <div className={`flex h-screen w-screen overflow-hidden ${isSuperAdmin ? 'bg-slate-50' : 'bg-[#f4f6fb]'} dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans transition-colors`}>
       {/* Sidebar with mobile drawer & shadow */}
       <Sidebar
         isOpen={isMobileSidebarOpen}
+        isCollapsed={isDesktopCollapsed}
         onClose={() => setIsMobileSidebarOpen(false)}
         onOpenProfile={() => setIsProfileOpen(true)}
       />
 
       <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
         <Topbar
-          onToggleSidebar={() => setIsMobileSidebarOpen(true)}
+          onToggleSidebar={handleToggleSidebar}
           onOpenProfile={() => setIsProfileOpen(true)}
         />
         

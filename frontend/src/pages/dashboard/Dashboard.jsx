@@ -7,18 +7,16 @@ import {
   getAppointmentsApi,
   getInvoicesApi,
   getPatientsApi,
-  getDoctorPerformanceReportApi
+  getAuditLogsApi
 } from '../../api/endpoints.js';
 import {
   Users,
   CalendarDays,
   DollarSign,
   CreditCard,
-  UserPlus,
-  ChevronLeft,
-  ChevronRight,
   ChevronDown,
-  Calendar
+  Calendar,
+  CheckCircle2
 } from 'lucide-react';
 
 /* ==========================================================================
@@ -52,6 +50,13 @@ const formatApptTime = (t) => {
   return `${String(h).padStart(2, '0')}:${m[2]} ${suffix}`;
 };
 
+const formatClockTime = (value) => {
+  if (!value) return '';
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+};
+
 const APPT_STATUS_STYLES = {
   Completed: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400',
   Confirmed: 'bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-400',
@@ -62,45 +67,84 @@ const APPT_STATUS_STYLES = {
 };
 
 /* ==========================================================================
-   KPI STAT CARD (icon bubble + value + coloured footer)
+   SPARKLINE (smooth wave at the bottom of each KPI card)
    ========================================================================== */
-const STAT_SCHEMES = {
-  blue: { bubble: 'bg-blue-600', footer: 'text-blue-600 dark:text-blue-400' },
-  emerald: { bubble: 'bg-emerald-500', footer: 'text-emerald-600 dark:text-emerald-400' },
-  violet: { bubble: 'bg-violet-500', footer: 'text-violet-600 dark:text-violet-400' },
-  amber: { bubble: 'bg-amber-500', footer: 'text-orange-600 dark:text-orange-400' },
-  sky: { bubble: 'bg-sky-600', footer: 'text-sky-600 dark:text-sky-400' }
+const DECORATIVE_WAVES = {
+  blue: [4, 5, 4.4, 5.6, 4.8, 5.2, 4.6, 5.8, 5.1, 6],
+  green: [4.6, 4.2, 5, 4.6, 5.4, 4.9, 5.6, 5.2, 5.9, 5.5],
+  violet: [5, 4.5, 5.2, 4.8, 5.5, 5, 5.7, 5.3, 5.9, 5.6],
+  amber: [4.4, 4.8, 4.5, 5.1, 4.7, 5.3, 4.9, 5.5, 5.2, 5.8]
 };
 
-const StatCard = ({ icon: Icon, label, value, footer, color = 'blue', onClick }) => {
+const Sparkline = ({ values, color }) => {
+  const W = 200;
+  const H = 30;
+  const pts = values && values.some((v) => v > 0) ? values : DECORATIVE_WAVES.blue;
+  const min = Math.min(...pts);
+  const max = Math.max(...pts);
+  const range = max - min || 1;
+  const coords = pts.map((v, i) => [
+    (i * W) / (pts.length - 1),
+    H - 4 - ((v - min) / range) * (H - 8)
+  ]);
+  let d = `M ${coords[0][0]} ${coords[0][1]}`;
+  for (let i = 1; i < coords.length; i++) {
+    const [x0, y0] = coords[i - 1];
+    const [x1, y1] = coords[i];
+    const mx = (x0 + x1) / 2;
+    d += ` C ${mx} ${y0}, ${mx} ${y1}, ${x1} ${y1}`;
+  }
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="w-full h-7 mt-3">
+      <path d={d} fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+    </svg>
+  );
+};
+
+/* ==========================================================================
+   KPI STAT CARD (soft icon tile + value + green trend + sparkline)
+   ========================================================================== */
+const STAT_SCHEMES = {
+  blue: { tile: 'bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-300', stroke: '#2563eb' },
+  green: { tile: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-300', stroke: '#16a34a' },
+  violet: { tile: 'bg-violet-50 text-violet-600 dark:bg-violet-950/50 dark:text-violet-300', stroke: '#7c3aed' },
+  amber: { tile: 'bg-amber-50 text-amber-600 dark:bg-amber-950/50 dark:text-amber-300', stroke: '#f59e0b' }
+};
+
+const StatCard = ({ icon: Icon, label, value, footer, footerTone = 'positive', color = 'blue', series, onClick }) => {
   const scheme = STAT_SCHEMES[color] || STAT_SCHEMES.blue;
+  const footerClass =
+    footerTone === 'warning'
+      ? 'text-amber-600 dark:text-amber-400'
+      : 'text-emerald-600 dark:text-emerald-400';
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`${CARD_CLASS} p-5 text-left flex flex-col justify-between min-h-[128px] transition hover:-translate-y-0.5 hover:shadow-md cursor-pointer`}
+      className={`${CARD_CLASS} px-5 pt-5 pb-3 text-left flex flex-col transition hover:-translate-y-0.5 hover:shadow-md cursor-pointer`}
     >
       <div className="flex items-start gap-4">
-        <div className={`w-12 h-12 rounded-full ${scheme.bubble} text-white flex items-center justify-center shrink-0 shadow-sm`}>
-          <Icon className="w-5 h-5 stroke-[2.2]" />
+        <div className={`w-12 h-12 rounded-xl ${scheme.tile} flex items-center justify-center shrink-0`}>
+          <Icon className="w-[22px] h-[22px] stroke-[1.9]" />
         </div>
         <div className="min-w-0">
-          <p className="text-sm font-medium text-slate-500 dark:text-slate-400 leading-snug">{label}</p>
-          <p className="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight mt-0.5">{value}</p>
+          <p className="text-[13px] font-semibold text-slate-700 dark:text-slate-300 leading-snug">{label}</p>
+          <p className="text-[26px] font-bold text-slate-900 dark:text-white tracking-tight leading-tight mt-0.5">{value}</p>
+          <p className={`text-xs font-semibold mt-1 ${footerClass}`}>{footer}</p>
         </div>
       </div>
-      <p className={`text-xs font-semibold mt-5 ${scheme.footer}`}>{footer}</p>
+      <Sparkline values={series || DECORATIVE_WAVES[color]} color={scheme.stroke} />
     </button>
   );
 };
 
 /* ==========================================================================
-   MONTH SELECTOR (prev / dropdown / next)
+   MONTH SELECTOR (date-pill dropdown, top-right of the header)
    ========================================================================== */
 const MonthSelector = ({ value, options, onChange }) => {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
-  const idx = options.findIndex((o) => o.value === value);
+  const current = options.find((o) => o.value === value);
 
   useEffect(() => {
     const close = (e) => {
@@ -110,40 +154,16 @@ const MonthSelector = ({ value, options, onChange }) => {
     return () => document.removeEventListener('mousedown', close);
   }, []);
 
-  // options are ordered newest → oldest
-  const canGoOlder = idx < options.length - 1;
-  const canGoNewer = idx > 0;
-
   return (
-    <div ref={ref} className="relative flex items-center gap-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl px-1.5 py-1.5 shadow-2xs">
-      <button
-        type="button"
-        disabled={!canGoOlder}
-        onClick={() => canGoOlder && onChange(options[idx + 1].value)}
-        className="p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
-        aria-label="Previous month"
-      >
-        <ChevronLeft className="w-4 h-4" />
-      </button>
-
+    <div ref={ref} className="relative">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className="flex items-center gap-2 px-2.5 py-1 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 text-sm font-bold text-slate-800 dark:text-slate-100 cursor-pointer"
+        className="flex items-center gap-2.5 px-4 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-200 hover:border-slate-300 dark:hover:border-slate-600 shadow-[0_1px_2px_rgba(16,24,40,0.04)] cursor-pointer"
       >
-        <Calendar className="w-4 h-4 text-blue-600" />
-        <span>{options[idx]?.label}</span>
-        <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`} />
-      </button>
-
-      <button
-        type="button"
-        disabled={!canGoNewer}
-        onClick={() => canGoNewer && onChange(options[idx - 1].value)}
-        className="p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
-        aria-label="Next month"
-      >
-        <ChevronRight className="w-4 h-4" />
+        <Calendar className="w-4 h-4 text-slate-600 dark:text-slate-300" />
+        <span>{current?.label}</span>
+        <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
 
       {open && (
@@ -158,7 +178,7 @@ const MonthSelector = ({ value, options, onChange }) => {
               }}
               className={`w-full text-left px-3.5 py-2 text-sm cursor-pointer ${
                 o.value === value
-                  ? 'bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 font-bold'
+                  ? 'bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 font-semibold'
                   : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
               }`}
             >
@@ -401,7 +421,7 @@ const AdminDashboard = () => {
   const [showingTodayAppts, setShowingTodayAppts] = useState(true);
   const [invoices, setInvoices] = useState([]);
   const [patients, setPatients] = useState([]);
-  const [doctorsList, setDoctorsList] = useState([]);
+  const [auditLogs, setAuditLogs] = useState([]);
 
   // Month-dependent KPIs
   useEffect(() => {
@@ -418,16 +438,15 @@ const AdminDashboard = () => {
   useEffect(() => {
     const loadLists = async () => {
       const todayKey = toLocalDateKey(new Date());
-      const [todayRes, invRes, patientsRes, docPerfRes] = await Promise.all([
+      const [todayRes, invRes, patientsRes, logsRes] = await Promise.all([
         getAppointmentsApi({ date: todayKey }).catch(() => ({ data: { data: [] } })),
-        getInvoicesApi({ limit: 5 }).catch(() => ({ data: { data: [] } })),
+        getInvoicesApi({ limit: 10 }).catch(() => ({ data: { data: [] } })),
         getPatientsApi({ limit: 5 }).catch(() => ({ data: { data: [] } })),
-        getDoctorPerformanceReportApi().catch(() => ({ data: { data: [] } }))
+        getAuditLogsApi({ limit: 6 }).catch(() => ({ data: { data: [] } }))
       ]);
 
       let appts = todayRes.data?.data || [];
       if (appts.length === 0) {
-        // Nothing booked today: fall back to the most recent appointments
         const allRes = await getAppointmentsApi().catch(() => ({ data: { data: [] } }));
         appts = [...(allRes.data?.data || [])]
           .sort((a, b) => new Date(b.appointment_date) - new Date(a.appointment_date))
@@ -440,7 +459,7 @@ const AdminDashboard = () => {
       setAppointments(appts);
       setInvoices(invRes.data?.data || []);
       setPatients(patientsRes.data?.data || []);
-      setDoctorsList(docPerfRes.data?.data || []);
+      setAuditLogs(logsRes.data?.data || []);
     };
     loadLists().catch((err) => console.error('Error fetching dashboard lists:', err));
   }, []);
@@ -458,9 +477,8 @@ const AdminDashboard = () => {
   const unpaidCount = stats?.financials?.unpaidInvoicesCount ?? 0;
 
   const isCurrentMonth = selectedMonth === currentMonthKey;
-  const monthWord = isCurrentMonth
-    ? 'this month'
-    : `in ${monthOptions.find((o) => o.value === selectedMonth)?.label.split(' ')[0]}`;
+  const selectedLabel = monthOptions.find((o) => o.value === selectedMonth)?.label || '';
+  const monthWord = isCurrentMonth ? 'this month' : `in ${selectedLabel.split(' ')[0]}`;
 
   // Last 7 days of collected revenue
   const revenueSeries = useMemo(() => {
@@ -478,35 +496,110 @@ const AdminDashboard = () => {
     });
   }, [stats]);
 
+  // Top Procedures (from topTreatments or service categories)
+  const topProcedures = useMemo(() => {
+    const raw = stats?.topTreatments?.length ? stats.topTreatments : stats?.categories || [];
+    return raw.slice(0, 5).map((item) => ({
+      name: item._id || 'Dental Procedure',
+      count: item.count || 0
+    }));
+  }, [stats]);
+  const maxProcCount = Math.max(...topProcedures.map((p) => p.count), 1);
+
+  // Pending invoices
+  const pendingInvoices = useMemo(
+    () =>
+      invoices
+        .filter((inv) => inv.status === 'Pending' || ((Number(inv.balance) || 0) > 0 && inv.status !== 'Paid' && inv.status !== 'Cancelled'))
+        .slice(0, 4),
+    [invoices]
+  );
+
+  // Recent activities (from AuditLogs with fallback to recent clinic records)
+  const recentActivities = useMemo(() => {
+    if (auditLogs.length > 0) {
+      return auditLogs.slice(0, 5).map((log, idx) => {
+        const d = log.details || {};
+        const subtitle =
+          d.service_name ||
+          d.name ||
+          d.patient_name ||
+          (d.receipt_number ? `Receipt ${d.receipt_number}` : '') ||
+          (d.invoice_number ? `Invoice ${d.invoice_number}` : '') ||
+          log.entity ||
+          '';
+        return {
+          key: log._id || idx,
+          title: String(log.action || log.entity || 'ACTIVITY').replace(/_/g, ' '),
+          subtitle,
+          time: formatClockTime(log.date_time || log.createdAt)
+        };
+      });
+    }
+
+    const fallback = [];
+    invoices.slice(0, 3).forEach((inv) => {
+      const paid = inv.status === 'Paid';
+      fallback.push({
+        key: `inv-${inv._id}`,
+        date: inv.updatedAt || inv.createdAt,
+        title: paid ? 'RECORD PAYMENT' : 'CREATE INVOICE',
+        subtitle: `${inv.patient_id?.name || 'Patient'} · ${formatMoney(inv.total_amount, 2)}`,
+        time: formatClockTime(inv.updatedAt || inv.createdAt)
+      });
+    });
+    appointments.slice(0, 3).forEach((a) => {
+      fallback.push({
+        key: `appt-${a._id}`,
+        date: a.createdAt || a.appointment_date,
+        title: 'BOOK APPOINTMENT',
+        subtitle: `${a.patient_id?.name || 'Patient'} · ${a.reason || 'Consultation'}`,
+        time: formatClockTime(a.createdAt || a.appointment_date)
+      });
+    });
+    patients.slice(0, 2).forEach((p) => {
+      fallback.push({
+        key: `pat-${p._id}`,
+        date: p.createdAt,
+        title: 'REGISTER PATIENT',
+        subtitle: p.name || 'Patient',
+        time: formatClockTime(p.createdAt)
+      });
+    });
+    return fallback
+      .sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0))
+      .slice(0, 5);
+  }, [auditLogs, invoices, appointments, patients]);
+
   return (
     <div className="space-y-6 pb-12 font-sans">
       {/* ── Header ── */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-[28px] font-extrabold text-slate-900 dark:text-white tracking-tight">Dashboard</h1>
+          <h1 className="text-2xl sm:text-[26px] font-bold text-slate-900 dark:text-white tracking-tight">Dashboard</h1>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-            Welcome back, {user?.full_name || user?.username || 'Administrator'}
+            Welcome back, {user?.full_name || user?.username || 'Administrator'}!
           </p>
         </div>
         <MonthSelector value={selectedMonth} options={monthOptions} onChange={setSelectedMonth} />
       </div>
 
       {/* ── KPI cards ── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
         <StatCard
           icon={Users}
           color="blue"
           label="Total Patients"
           value={totalPatients.toLocaleString()}
-          footer={`${monthPatients} new ${monthWord}`}
+          footer={`+${monthPatients} ${monthWord}`}
           onClick={() => navigate('/patients')}
         />
         <StatCard
           icon={CalendarDays}
-          color="emerald"
-          label="Today Appointments"
+          color="green"
+          label="Today's Appointments"
           value={todayAppts.toLocaleString()}
-          footer={`${totalAppts} total booked`}
+          footer={`${totalAppts.toLocaleString()} total booked`}
           onClick={() => navigate('/appointments')}
         />
         <StatCard
@@ -514,7 +607,8 @@ const AdminDashboard = () => {
           color="violet"
           label="Total Revenue"
           value={formatMoney(totalRevenue)}
-          footer={`${formatMoney(monthRevenue)} ${monthWord}`}
+          footer={`+${formatMoney(monthRevenue)} ${monthWord}`}
+          series={revenueSeries.map((d) => d.total)}
           onClick={() => navigate('/billing')}
         />
         <StatCard
@@ -523,21 +617,14 @@ const AdminDashboard = () => {
           label="Pending Payments"
           value={formatMoney(outstanding)}
           footer={`${unpaidCount} unpaid invoice${unpaidCount === 1 ? '' : 's'}`}
+          footerTone="warning"
           onClick={() => navigate('/billing')}
-        />
-        <StatCard
-          icon={UserPlus}
-          color="sky"
-          label="New Patients"
-          value={monthPatients.toLocaleString()}
-          footer={`registered ${monthWord}`}
-          onClick={() => navigate('/patients')}
         />
       </div>
 
-      {/* ── Appointments · Revenue · Patient overview ── */}
+      {/* ── Row 1 after cards: Today's Appointments · Revenue Overview · Patient Overview ── */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        {/* Today's appointments */}
+        {/* Today's Appointments */}
         <div className={`${CARD_CLASS} p-5 lg:col-span-4`}>
           <SectionHeader
             title={showingTodayAppts ? "Today's Appointments" : 'Recent Appointments'}
@@ -580,112 +667,121 @@ const AdminDashboard = () => {
           )}
         </div>
 
-        {/* Revenue overview */}
+        {/* Revenue Overview */}
         <div className={`${CARD_CLASS} p-5 lg:col-span-5`}>
           <SectionHeader
             title="Revenue Overview"
             subtitle="Live 7-day payment collection trajectory"
             right={
               <span className="px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 text-xs font-bold whitespace-nowrap shrink-0">
-                {formatMoney(monthRevenue, 2)} ({isCurrentMonth ? 'This Month' : monthOptions.find((o) => o.value === selectedMonth)?.label})
+                {formatMoney(monthRevenue, 2)} ({isCurrentMonth ? 'This Month' : selectedLabel})
               </span>
             }
           />
           <RevenueLineChart data={revenueSeries} />
         </div>
 
-        {/* Patient overview */}
+        {/* Patient Overview */}
         <div className={`${CARD_CLASS} p-5 lg:col-span-3 flex flex-col`}>
           <SectionHeader title="Patient Overview" />
           <PatientOverviewDonut total={totalPatients} newCount={newPatients30d} returningCount={returningPatients} />
         </div>
       </div>
 
-      {/* ── Transactions · Specialists · Recent patients ── */}
+      {/* ── Row 2: Top Procedures · Pending Invoices · Recent Activities ── */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        {/* Recent transactions */}
+        {/* Top Procedures */}
         <div className={`${CARD_CLASS} p-5 lg:col-span-4`}>
-          <SectionHeader title="Recent Transactions" actionLabel="View all" onAction={() => navigate('/billing')} />
-          {invoices.length === 0 ? (
-            <p className="text-center py-8 text-sm text-slate-400 dark:text-slate-500">No invoices recorded yet.</p>
+          <SectionHeader title="Top Procedures" actionLabel="View all" onAction={() => navigate('/treatments')} />
+          {topProcedures.length === 0 ? (
+            <p className="text-center py-10 text-sm text-slate-400 dark:text-slate-500">No procedures recorded yet.</p>
           ) : (
-            <ul className="divide-y divide-slate-100 dark:divide-slate-800">
-              {invoices.slice(0, 5).map((inv, idx) => {
-                const paid = inv.status === 'Paid';
+            <div className="space-y-4">
+              {topProcedures.map((proc, idx) => {
+                const pct = Math.max(8, Math.round((proc.count / maxProcCount) * 100));
                 return (
-                  <li key={inv._id || idx} className="flex items-center justify-between gap-3 py-2.5">
-                    <div className="min-w-0">
-                      <p className="text-sm font-bold text-slate-900 dark:text-white truncate">{inv.patient_id?.name || 'Patient'}</p>
-                      <p className="text-[11px] font-mono text-slate-400">{inv.invoice_number || `INV-${idx + 1}`}</p>
-                    </div>
-                    <div className="text-right shrink-0">
-                      <p className="text-sm font-bold text-slate-900 dark:text-white">{formatMoney(inv.total_amount, 2)}</p>
-                      <span
-                        className={`text-[11px] font-bold ${
-                          paid ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'
-                        }`}
-                      >
-                        {inv.status || 'Pending'}
+                  <div key={proc.name + idx}>
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="font-bold text-slate-700 dark:text-slate-200 truncate">
+                        <span className="font-mono text-slate-400 mr-1.5">{idx + 1}.</span>
+                        {proc.name}
+                      </span>
+                      <span className="font-mono font-bold text-slate-900 dark:text-white shrink-0">
+                        {proc.count} procedures
                       </span>
                     </div>
-                  </li>
+                    <div className="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden mt-1.5">
+                      <div
+                        className="h-full rounded-full bg-blue-600 transition-all duration-500"
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                  </div>
                 );
               })}
-            </ul>
+            </div>
           )}
         </div>
 
-        {/* Attending specialists */}
-        <div className={`${CARD_CLASS} p-5 lg:col-span-4`}>
-          <SectionHeader title="Top Specialists" actionLabel="View all" onAction={() => navigate('/doctors')} />
-          {doctorsList.length === 0 ? (
-            <p className="text-center py-8 text-sm text-slate-400 dark:text-slate-500">No specialist records found.</p>
+        {/* Pending Invoices */}
+        <div className={`${CARD_CLASS} p-5 lg:col-span-4 flex flex-col`}>
+          <SectionHeader
+            title="Pending Invoices"
+            actionLabel={`View all (${unpaidCount})`}
+            onAction={() => navigate('/billing')}
+          />
+          {pendingInvoices.length === 0 ? (
+            <div className="flex-1 flex flex-col items-center justify-center py-8 text-center">
+              <div className="w-10 h-10 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-500 flex items-center justify-center mb-2">
+                <CheckCircle2 className="w-6 h-6" />
+              </div>
+              <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">All recent invoices are settled</p>
+            </div>
           ) : (
             <ul className="divide-y divide-slate-100 dark:divide-slate-800">
-              {doctorsList.slice(0, 5).map((doc, idx) => (
-                <li key={doc.doctorId || idx} className="flex items-center gap-3 py-2.5">
-                  <span className="w-8 h-8 rounded-full bg-violet-50 dark:bg-violet-950/50 text-violet-600 dark:text-violet-300 text-xs font-bold flex items-center justify-center shrink-0">
-                    {(doc.name || 'D').charAt(0)}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-bold text-slate-900 dark:text-white truncate">{doc.name || 'Specialist'}</p>
-                    <p className="text-xs text-slate-400 truncate">
-                      {doc.specialization || 'Dentistry'} · {doc.patientsSeen || doc.proceduresCount || 0} patients
+              {pendingInvoices.map((inv, idx) => (
+                <li key={inv._id || idx} className="flex items-center justify-between gap-3 py-2.5">
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-slate-900 dark:text-white truncate">
+                      {inv.patient_id?.name || 'Patient'}
                     </p>
+                    <p className="text-[11px] font-mono text-slate-400">{inv.invoice_number || `INV-${idx + 1}`}</p>
                   </div>
-                  <span className="text-sm font-bold text-slate-900 dark:text-white shrink-0">
-                    {formatMoney(doc.treatmentRevenue)}
-                  </span>
+                  <div className="text-right shrink-0">
+                    <p className="text-sm font-bold text-slate-900 dark:text-white">
+                      {formatMoney(inv.balance ?? inv.total_amount, 2)}
+                    </p>
+                    <span className="text-[11px] font-bold text-amber-600 dark:text-amber-400">
+                      {inv.status || 'Unpaid'}
+                    </span>
+                  </div>
                 </li>
               ))}
             </ul>
           )}
         </div>
 
-        {/* Recent patients */}
+        {/* Recent Activities */}
         <div className={`${CARD_CLASS} p-5 lg:col-span-4`}>
-          <SectionHeader title="Recent Patients" actionLabel="View all" onAction={() => navigate('/patients')} />
-          {patients.length === 0 ? (
-            <p className="text-center py-8 text-sm text-slate-400 dark:text-slate-500">No patients recorded yet.</p>
+          <SectionHeader title="Recent Activities" />
+          {recentActivities.length === 0 ? (
+            <p className="text-center py-10 text-sm text-slate-400 dark:text-slate-500">No recent activities yet.</p>
           ) : (
-            <ul className="divide-y divide-slate-100 dark:divide-slate-800">
-              {patients.slice(0, 5).map((p, idx) => (
-                <li key={p._id || idx} className="flex items-center gap-3 py-2.5">
-                  <span className="w-8 h-8 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-300 text-xs font-bold flex items-center justify-center shrink-0">
-                    {(p.name || 'P').charAt(0)}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-bold text-slate-900 dark:text-white truncate">{p.name || 'Patient'}</p>
-                    <p className="text-[11px] font-mono text-slate-400 truncate">
-                      {p.patient_number || `P-${idx + 1}`}
-                      {p.telephone ? ` · ${p.telephone}` : ''}
-                    </p>
+            <ul className="space-y-3.5">
+              {recentActivities.map((act) => (
+                <li key={act.key} className="flex items-start justify-between gap-3">
+                  <div className="flex items-start gap-2.5 min-w-0">
+                    <span className="w-2 h-2 rounded-full bg-blue-600 mt-1.5 shrink-0" />
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold uppercase tracking-wide text-slate-800 dark:text-slate-200 truncate">
+                        {act.title}
+                      </p>
+                      {act.subtitle && (
+                        <p className="text-xs text-slate-400 dark:text-slate-500 truncate mt-0.5">{act.subtitle}</p>
+                      )}
+                    </div>
                   </div>
-                  {p.gender && (
-                    <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 shrink-0">
-                      {p.gender}
-                    </span>
-                  )}
+                  <span className="font-mono text-[11px] text-slate-400 shrink-0">{act.time}</span>
                 </li>
               ))}
             </ul>

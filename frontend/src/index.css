@@ -77,6 +77,13 @@
   box-shadow: 4px 0 28px -4px rgba(15, 23, 42, 0.12), 2px 0 10px -2px rgba(15, 23, 42, 0.06);
 }
 
+/* Blue clinic sidebar: subtle translucent scrollbar */
+.sidebar-blue-scroll::-webkit-scrollbar { width: 4px; }
+.sidebar-blue-scroll::-webkit-scrollbar-track { background: transparent; }
+.sidebar-blue-scroll::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.22); border-radius: 4px; }
+.sidebar-blue-scroll::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.38); }
+html.dark .sidebar-blue-scroll::-webkit-scrollbar-track { background: transparent; }
+
 /* Touch targets optimization */
 .touch-target {
   min-height: 44px;
