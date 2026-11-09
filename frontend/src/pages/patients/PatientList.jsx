@@ -89,6 +89,7 @@ const PatientList = () => {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
+  const [total, setTotal] = useState(0);
   const [doctors, setDoctors] = useState([]);
 
   // Panel state: 'table' is the default (show patient list); 'register'/'edit'/'visit' show forms
@@ -159,6 +160,7 @@ const PatientList = () => {
       const res = await getPatientsApi({ search, page, limit: 10 });
       setPatients(res.data?.data || []);
       setTotalPages(res.data?.totalPages || 1);
+      setTotal(res.data?.total || res.data?.count || (res.data?.data ? res.data.data.length : 0));
     } catch (err) {
       console.error('Error fetching patients:', err);
     } finally {
