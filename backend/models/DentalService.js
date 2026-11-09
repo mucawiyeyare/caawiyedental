@@ -9,7 +9,7 @@ const dentalServiceSchema = new mongoose.Schema({
   },
   service_code: {
     type: String,
-    unique: true
+    required: true
   },
   service_name: {
     type: String,
@@ -28,7 +28,8 @@ const dentalServiceSchema = new mongoose.Schema({
   price: {
     type: Number,
     required: true,
-    min: 0
+    min: 0,
+    default: 0
   },
   status: {
     type: String,
@@ -36,5 +37,7 @@ const dentalServiceSchema = new mongoose.Schema({
     default: 'Active'
   }
 }, { timestamps: true });
+
+dentalServiceSchema.index({ tenant_id: 1, service_code: 1 }, { unique: true });
 
 export default mongoose.model('DentalService', dentalServiceSchema);

@@ -21,6 +21,7 @@ import Prescription from '../models/Prescription.js';
 import LabRequest from '../models/LabRequest.js';
 import LabResult from '../models/LabResult.js';
 import LabTest from '../models/LabTest.js';
+import { DEFAULT_DENTAL_SERVICES } from '../constants/dentalServices.js';
 import bcrypt from 'bcryptjs';
 import { v4 as uuidv4 } from 'uuid';
 import { ALL_MODULE_KEYS, DEFAULT_ENABLED_MODULES } from '../models/TenantFeature.js';
@@ -146,6 +147,18 @@ export const createTenant = async (req, res, next) => {
       currency: currency || 'USD',
       currency_symbol: currency_symbol || '$'
     });
+
+    // Seed default 25 dental services for the clinic
+    try {
+      const defaultServices = DEFAULT_DENTAL_SERVICES.map(s => ({
+        ...s,
+        tenant_id: tenant._id,
+        status: 'Active'
+      }));
+      await DentalService.insertMany(defaultServices);
+    } catch (srvErr) {
+      console.warn('Auto-seeding dental services for new tenant partial error:', srvErr.message);
+    }
 
     // Optionally create admin user for tenant
     let adminUser = null;
