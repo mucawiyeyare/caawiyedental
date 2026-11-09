@@ -43,6 +43,7 @@ import {
   TrendingUp,
   DollarSign,
   Syringe,
+  ArrowUpDown,
   ShieldAlert,
   Flame,
   Check,
@@ -915,69 +916,71 @@ const PharmacyManager = () => {
                     </div>
 
                     {/* Prescribed Items Table */}
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-xs text-left">
-                        <thead>
-                          <tr className="text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100">
-                            <th className="pb-1.5">Medicine</th>
-                            <th className="pb-1.5">Dose</th>
-                            <th className="pb-1.5">Frequency & Timing</th>
-                            <th className="pb-1.5">Duration</th>
-                            <th className="pb-1.5">Route</th>
-                            <th className="pb-1.5 text-center">Qty</th>
-                            <th className="pb-1.5 text-right">Price</th>
-                            <th className="pb-1.5 text-right">Status</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-100">
-                          {rx.items.map((item, idx) => (
-                            <tr key={idx} className="hover:bg-slate-50/50">
-                              <td className="py-2 font-bold text-slate-900">
-                                <div className="flex items-center gap-1.5">
-                                  <span>{item.medicine_name}</span>
-                                  {item.is_injection && (
-                                    <span className="px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[9px] font-bold flex items-center gap-0.5">
-                                      <Syringe className="w-2.5 h-2.5 text-amber-700" />
-                                      <span>Inject</span>
-                                    </span>
-                                  )}
-                                  {item.prn && (
-                                    <span className="px-1.5 py-0.5 rounded-md bg-purple-100 text-purple-800 text-[9px] font-bold">
-                                      PRN
-                                    </span>
-                                  )}
-                                </div>
-                                {item.instructions && (
-                                  <span className="block text-[10px] text-slate-400 font-normal">{item.instructions}</span>
-                                )}
-                                {item.prn_reason && (
-                                  <span className="block text-[10px] text-purple-600 font-medium">PRN: {item.prn_reason}</span>
-                                )}
-                              </td>
-                              <td className="py-2 font-mono font-medium text-slate-700">{item.dosage || '500 mg'}</td>
-                              <td className="py-2 text-slate-600">
-                                <div>{item.frequency || '3× daily'}</div>
-                                <span className="text-[10px] text-indigo-600 font-semibold">{item.food_relation || 'After Meals'}</span>
-                              </td>
-                              <td className="py-2 text-slate-600">{item.duration || '5 days'}</td>
-                              <td className="py-2 text-slate-600 text-[11px]">{item.route || 'Oral'}</td>
-                              <td className="py-2 text-center font-mono font-bold text-purple-700">{item.quantity}</td>
-                              <td className="py-2 text-right font-mono font-bold text-slate-900">${Number(item.total_price || 0).toFixed(2)}</td>
-                              <td className="py-2 text-right">
-                                <span className={`px-2 py-0.5 rounded-md text-[9px] font-bold ${
-                                  item.status === 'Dispensed' || item.is_purchased
-                                    ? 'bg-emerald-100 text-emerald-800'
-                                    : item.status === 'Declined / External'
-                                    ? 'bg-slate-100 text-slate-500'
-                                    : 'bg-amber-100 text-amber-800'
-                                }`}>
-                                  {item.status || 'Pending'}
-                                </span>
-                              </td>
+                    <div className="border border-slate-200 rounded-none overflow-hidden bg-white shadow-2xs">
+                      <div className="w-full overflow-x-auto">
+                        <table className="w-full text-xs text-left border-collapse table-auto">
+                          <thead>
+                            <tr className="border-b border-slate-200 bg-slate-50/75 select-none">
+                              <th className="py-2.5 px-4 text-xs font-semibold text-slate-500 whitespace-nowrap">Medicine</th>
+                              <th className="py-2.5 px-4 text-xs font-semibold text-slate-500 whitespace-nowrap">Dose</th>
+                              <th className="py-2.5 px-4 text-xs font-semibold text-slate-500 whitespace-nowrap">Frequency &amp; Timing</th>
+                              <th className="py-2.5 px-4 text-xs font-semibold text-slate-500 whitespace-nowrap">Duration</th>
+                              <th className="py-2.5 px-4 text-xs font-semibold text-slate-500 whitespace-nowrap">Route</th>
+                              <th className="py-2.5 px-4 text-xs font-semibold text-slate-500 text-center whitespace-nowrap">Qty</th>
+                              <th className="py-2.5 px-4 text-xs font-semibold text-slate-500 text-right whitespace-nowrap">Price</th>
+                              <th className="py-2.5 px-4 text-xs font-semibold text-slate-500 text-right whitespace-nowrap">Status</th>
                             </tr>
-                          ))}
-                        </tbody>
-                      </table>
+                          </thead>
+                          <tbody>
+                            {rx.items.map((item, idx) => (
+                              <tr key={idx} className="border-b border-slate-100 hover:bg-slate-50/75 transition-colors group bg-white">
+                                <td className="py-2.5 px-4 font-bold text-slate-900">
+                                  <div className="flex items-center gap-1.5">
+                                    <span>{item.medicine_name}</span>
+                                    {item.is_injection && (
+                                      <span className="px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[9px] font-bold flex items-center gap-0.5">
+                                        <Syringe className="w-2.5 h-2.5 text-amber-700" />
+                                        <span>Inject</span>
+                                      </span>
+                                    )}
+                                    {item.prn && (
+                                      <span className="px-1.5 py-0.5 rounded-md bg-purple-100 text-purple-800 text-[9px] font-bold">
+                                        PRN
+                                      </span>
+                                    )}
+                                  </div>
+                                  {item.instructions && (
+                                    <span className="block text-[10px] text-slate-400 font-normal">{item.instructions}</span>
+                                  )}
+                                  {item.prn_reason && (
+                                    <span className="block text-[10px] text-purple-600 font-medium">PRN: {item.prn_reason}</span>
+                                  )}
+                                </td>
+                                <td className="py-2.5 px-4 font-mono font-medium text-slate-700">{item.dosage || '500 mg'}</td>
+                                <td className="py-2.5 px-4 text-slate-600">
+                                  <div>{item.frequency || '3× daily'}</div>
+                                  <span className="text-[10px] text-indigo-600 font-semibold">{item.food_relation || 'After Meals'}</span>
+                                </td>
+                                <td className="py-2.5 px-4 text-slate-600">{item.duration || '5 days'}</td>
+                                <td className="py-2.5 px-4 text-slate-600 text-[11px]">{item.route || 'Oral'}</td>
+                                <td className="py-2.5 px-4 text-center font-mono font-bold text-purple-700">{item.quantity}</td>
+                                <td className="py-2.5 px-4 text-right font-mono font-bold text-slate-900">${Number(item.total_price || 0).toFixed(2)}</td>
+                                <td className="py-2.5 px-4 text-right">
+                                  <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold ${
+                                    item.status === 'Dispensed' || item.is_purchased
+                                      ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                      : item.status === 'Declined / External'
+                                      ? 'bg-slate-100 text-slate-500 border border-slate-200'
+                                      : 'bg-amber-50 text-amber-700 border border-amber-200'
+                                  }`}>
+                                    {item.status || 'Pending'}
+                                  </span>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
                     </div>
 
                     {/* Footer Summary */}
@@ -1006,10 +1009,10 @@ const PharmacyManager = () => {
         {/* TAB 2: MEDICINES CATALOG & PRICING INVENTORY                  */}
         {/* ------------------------------------------------------------- */}
         {activeTab === 'catalog' && (
-          <div className="space-y-4">
+          <div className="bg-white border-y sm:border border-slate-200 rounded-none shadow-2xs">
             
-            {/* Category & Stock Filter Controls */}
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+            {/* Category & Stock Filter Controls Toolbar */}
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 p-4 sm:p-5">
               <div className="flex flex-wrap items-center gap-1.5">
                 <button
                   onClick={() => setCategoryFilter('')}
@@ -1064,19 +1067,49 @@ const PharmacyManager = () => {
             </div>
 
             {/* Table */}
-            <div className="dental-table-container">
-              <table className="dental-table">
+            <div className="w-full overflow-x-auto border-t border-slate-200">
+              <table className="w-full min-w-[1100px] text-left border-collapse table-auto">
                 <thead>
-                  <tr>
-                    <th className="py-3 px-4">Code</th>
-                    <th className="py-3 px-4">Medicine & Generic</th>
-                    <th className="py-3 px-4">Category</th>
-                    <th className="py-3 px-4">Form & Route</th>
-                    <th className="py-3 px-4">Batch / Expiry</th>
-                    <th className="py-3 px-4 text-right">Selling Price ($)</th>
-                    <th className="py-3 px-4 text-center">Stock</th>
-                    <th className="py-3 px-4 text-center">Status</th>
-                    {isAdmin && <th className="py-3 px-4 text-right">Actions</th>}
+                  <tr className="border-b border-slate-200 bg-slate-50/75 select-none">
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap w-[130px]">
+                      <span className="inline-flex items-center gap-1.5">
+                        Code <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      </span>
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1.5">
+                        Medicine & Generic <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      </span>
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1.5">
+                        Category <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      </span>
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1.5">
+                        Form & Route <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      </span>
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1.5">
+                        Batch / Expiry <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      </span>
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap text-right">
+                      <span className="inline-flex items-center gap-1.5 justify-end">
+                        Selling Price ($) <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      </span>
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap text-center">
+                      <span className="inline-flex items-center gap-1.5 justify-center">
+                        Stock <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      </span>
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap text-center">
+                      Status
+                    </th>
+                    {isAdmin && <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap text-right">Actions</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -1220,36 +1253,38 @@ const PharmacyManager = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               
               {/* Top Selling & Prescribed Medicines */}
-              <div className="bg-slate-50 p-4 rounded-3xl border border-slate-200 space-y-3">
-                <h3 className="font-black text-slate-900 text-sm flex items-center gap-2">
-                  <TrendingUp className="w-4 h-4 text-emerald-600" />
-                  <span>Top Prescribed & Dispensed Drugs</span>
-                </h3>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-xs text-left">
+              <div className="bg-white border border-slate-200 rounded-none shadow-2xs space-y-3">
+                <div className="p-4 pb-2">
+                  <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2">
+                    <TrendingUp className="w-4 h-4 text-emerald-600" />
+                    <span>Top Prescribed &amp; Dispensed Drugs</span>
+                  </h3>
+                </div>
+                <div className="w-full overflow-x-auto border-t border-slate-200">
+                  <table className="w-full text-xs text-left border-collapse table-auto">
                     <thead>
-                      <tr className="text-[10px] font-bold text-slate-400 uppercase border-b border-slate-200">
-                        <th className="pb-1.5">Medicine Name</th>
-                        <th className="pb-1.5 text-center">Prescribed</th>
-                        <th className="pb-1.5 text-center">Sold</th>
-                        <th className="pb-1.5 text-right">Revenue</th>
+                      <tr className="border-b border-slate-200 bg-slate-50/75 select-none">
+                        <th className="py-2.5 px-4 text-xs font-semibold text-slate-500 whitespace-nowrap">Medicine Name</th>
+                        <th className="py-2.5 px-4 text-xs font-semibold text-slate-500 text-center whitespace-nowrap">Prescribed</th>
+                        <th className="py-2.5 px-4 text-xs font-semibold text-slate-500 text-center whitespace-nowrap">Sold</th>
+                        <th className="py-2.5 px-4 text-xs font-semibold text-slate-500 text-right whitespace-nowrap">Revenue</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-200">
+                    <tbody>
                       {reportsData?.top_medicines && reportsData.top_medicines.length > 0 ? (
                         reportsData.top_medicines.map((m, idx) => (
-                          <tr key={idx}>
-                            <td className="py-2 font-bold text-slate-800">
+                          <tr key={idx} className="border-b border-slate-100 hover:bg-slate-50/75 transition-colors group bg-white">
+                            <td className="py-2.5 px-4 font-bold text-slate-800">
                               {idx + 1}. {m.name} <span className="text-[10px] text-slate-400 font-normal">({m.dosage})</span>
                             </td>
-                            <td className="py-2 text-center font-mono">{m.quantity_prescribed}</td>
-                            <td className="py-2 text-center font-mono font-bold text-emerald-700">{m.quantity_sold}</td>
-                            <td className="py-2 text-right font-mono font-bold text-slate-900">${Number(m.total_revenue).toFixed(2)}</td>
+                            <td className="py-2.5 px-4 text-center font-mono">{m.quantity_prescribed}</td>
+                            <td className="py-2.5 px-4 text-center font-mono font-bold text-emerald-700">{m.quantity_sold}</td>
+                            <td className="py-2.5 px-4 text-right font-mono font-bold text-slate-900">${Number(m.total_revenue).toFixed(2)}</td>
                           </tr>
                         ))
                       ) : (
                         <tr>
-                          <td colSpan={4} className="py-4 text-center text-slate-400">No sales data recorded yet</td>
+                          <td colSpan={4} className="py-6 text-center text-slate-400">No sales data recorded yet</td>
                         </tr>
                       )}
                     </tbody>
@@ -1258,32 +1293,34 @@ const PharmacyManager = () => {
               </div>
 
               {/* Low Stock & Expiry Alert Panel */}
-              <div className="bg-slate-50 p-4 rounded-3xl border border-slate-200 space-y-3">
-                <h3 className="font-black text-slate-900 text-sm flex items-center gap-2">
-                  <AlertTriangle className="w-4 h-4 text-rose-600" />
-                  <span>Low Stock & Reorder Alert List</span>
-                </h3>
-                <div className="overflow-x-auto max-h-60 overflow-y-auto">
-                  <table className="w-full text-xs text-left">
+              <div className="bg-white border border-slate-200 rounded-none shadow-2xs space-y-3">
+                <div className="p-4 pb-2">
+                  <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2">
+                    <AlertTriangle className="w-4 h-4 text-rose-600" />
+                    <span>Low Stock &amp; Reorder Alert List</span>
+                  </h3>
+                </div>
+                <div className="w-full overflow-x-auto max-h-60 overflow-y-auto border-t border-slate-200">
+                  <table className="w-full text-xs text-left border-collapse table-auto">
                     <thead>
-                      <tr className="text-[10px] font-bold text-slate-400 uppercase border-b border-slate-200">
-                        <th className="pb-1.5">Drug Name</th>
-                        <th className="pb-1.5 text-center">Current Stock</th>
-                        <th className="pb-1.5 text-center">Reorder Level</th>
-                        <th className="pb-1.5 text-right">Status</th>
+                      <tr className="border-b border-slate-200 bg-slate-50/75 select-none">
+                        <th className="py-2.5 px-4 text-xs font-semibold text-slate-500 whitespace-nowrap">Drug Name</th>
+                        <th className="py-2.5 px-4 text-xs font-semibold text-slate-500 text-center whitespace-nowrap">Current Stock</th>
+                        <th className="py-2.5 px-4 text-xs font-semibold text-slate-500 text-center whitespace-nowrap">Reorder Level</th>
+                        <th className="py-2.5 px-4 text-xs font-semibold text-slate-500 text-right whitespace-nowrap">Status</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-200">
+                    <tbody>
                       {reportsData?.low_stock_medicines && reportsData.low_stock_medicines.length > 0 ? (
                         reportsData.low_stock_medicines.map((m, idx) => (
-                          <tr key={idx}>
-                            <td className="py-2 font-bold text-slate-800">
+                          <tr key={idx} className="border-b border-slate-100 hover:bg-slate-50/75 transition-colors group bg-white">
+                            <td className="py-2.5 px-4 font-bold text-slate-800">
                               {m.name} <span className="text-[10px] text-slate-400 font-normal">({m.dosage_form})</span>
                             </td>
-                            <td className="py-2 text-center font-mono font-bold text-rose-600">{m.stock_quantity}</td>
-                            <td className="py-2 text-center font-mono text-slate-500">{m.reorder_level || 20}</td>
-                            <td className="py-2 text-right">
-                              <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-rose-100 text-rose-800">
+                            <td className="py-2.5 px-4 text-center font-mono font-bold text-rose-600">{m.stock_quantity}</td>
+                            <td className="py-2.5 px-4 text-center font-mono text-slate-500">{m.reorder_level || 20}</td>
+                            <td className="py-2.5 px-4 text-right">
+                              <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
                                 {m.stock_quantity <= 0 ? 'Out of Stock' : 'Reorder Now'}
                               </span>
                             </td>
@@ -1291,7 +1328,7 @@ const PharmacyManager = () => {
                         ))
                       ) : (
                         <tr>
-                          <td colSpan={4} className="py-4 text-center text-emerald-600 font-bold">
+                          <td colSpan={4} className="py-6 text-center text-emerald-600 font-bold">
                             ✅ All pharmacy stock levels are healthy!
                           </td>
                         </tr>
@@ -1304,38 +1341,40 @@ const PharmacyManager = () => {
             </div>
 
             {/* Pharmacy Payment Receipts Audit Log */}
-            <div className="bg-white p-4 rounded-3xl border border-slate-200 space-y-3">
-              <h3 className="font-black text-slate-900 text-sm flex items-center gap-2">
-                <Receipt className="w-4 h-4 text-purple-600" />
-                <span>Recent Pharmacy Cashier Transactions</span>
-              </h3>
-              <div className="overflow-x-auto">
-                <table className="w-full text-xs text-left">
-                  <thead className="bg-slate-50 text-[10px] font-bold text-slate-400 uppercase">
-                    <tr>
-                      <th className="py-2.5 px-3">Receipt #</th>
-                      <th className="py-2.5 px-3">Patient</th>
-                      <th className="py-2.5 px-3">Payment Method</th>
-                      <th className="py-2.5 px-3">Received By</th>
-                      <th className="py-2.5 px-3">Date & Time</th>
-                      <th className="py-2.5 px-3 text-right">Amount ($)</th>
+            <div className="bg-white border border-slate-200 rounded-none shadow-2xs space-y-3">
+              <div className="p-4 pb-2">
+                <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2">
+                  <Receipt className="w-4 h-4 text-purple-600" />
+                  <span>Recent Pharmacy Cashier Transactions</span>
+                </h3>
+              </div>
+              <div className="w-full overflow-x-auto border-t border-slate-200">
+                <table className="w-full text-xs text-left border-collapse table-auto">
+                  <thead>
+                    <tr className="border-b border-slate-200 bg-slate-50/75 select-none">
+                      <th className="py-2.5 px-4 text-xs font-semibold text-slate-500 whitespace-nowrap">Receipt #</th>
+                      <th className="py-2.5 px-4 text-xs font-semibold text-slate-500 whitespace-nowrap">Patient</th>
+                      <th className="py-2.5 px-4 text-xs font-semibold text-slate-500 whitespace-nowrap">Payment Method</th>
+                      <th className="py-2.5 px-4 text-xs font-semibold text-slate-500 whitespace-nowrap">Received By</th>
+                      <th className="py-2.5 px-4 text-xs font-semibold text-slate-500 whitespace-nowrap">Date &amp; Time</th>
+                      <th className="py-2.5 px-4 text-xs font-semibold text-slate-500 text-right whitespace-nowrap">Amount ($)</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody>
                     {reportsData?.recent_transactions && reportsData.recent_transactions.length > 0 ? (
                       reportsData.recent_transactions.map((p, idx) => (
-                        <tr key={idx} className="hover:bg-slate-50">
-                          <td className="py-2.5 px-3 font-mono font-bold text-purple-900">{p.receipt_number}</td>
-                          <td className="py-2.5 px-3 font-bold text-slate-800">{p.patient_id?.name || 'Patient'}</td>
-                          <td className="py-2.5 px-3">{p.payment_method}</td>
-                          <td className="py-2.5 px-3 text-slate-600">{p.received_by?.full_name || p.received_by?.username}</td>
-                          <td className="py-2.5 px-3 text-slate-500 font-mono text-[11px]">{new Date(p.payment_date).toLocaleString()}</td>
-                          <td className="py-2.5 px-3 text-right font-mono font-bold text-emerald-700">${Number(p.amount).toFixed(2)}</td>
+                        <tr key={idx} className="border-b border-slate-100 hover:bg-slate-50/75 transition-colors group bg-white">
+                          <td className="py-2.5 px-4 font-mono font-bold text-purple-900">{p.receipt_number}</td>
+                          <td className="py-2.5 px-4 font-bold text-slate-800">{p.patient_id?.name || 'Patient'}</td>
+                          <td className="py-2.5 px-4">{p.payment_method}</td>
+                          <td className="py-2.5 px-4 text-slate-600">{p.received_by?.full_name || p.received_by?.username}</td>
+                          <td className="py-2.5 px-4 text-slate-500 font-mono text-[11px]">{new Date(p.payment_date).toLocaleString()}</td>
+                          <td className="py-2.5 px-4 text-right font-mono font-bold text-emerald-700">${Number(p.amount).toFixed(2)}</td>
                         </tr>
                       ))
                     ) : (
                       <tr>
-                        <td colSpan={6} className="py-4 text-center text-slate-400">No pharmacy receipts found</td>
+                        <td colSpan={6} className="py-6 text-center text-slate-400">No pharmacy receipts found</td>
                       </tr>
                     )}
                   </tbody>

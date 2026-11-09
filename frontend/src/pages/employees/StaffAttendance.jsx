@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { getEmployeesApi, recordAttendanceApi } from '../../api/endpoints.js';
 import StatusBadge from '../../components/ui/StatusBadge.jsx';
 import Modal from '../../components/ui/Modal.jsx';
-import { UserCheck, Search, Calendar, Clock, CheckCircle } from 'lucide-react';
+import { UserCheck, Search, Calendar, Clock, CheckCircle, ArrowUpDown } from 'lucide-react';
 
 const StaffAttendance = () => {
   const [employees, setEmployees] = useState([]);
@@ -87,22 +87,48 @@ const StaffAttendance = () => {
       </div>
 
       {/* Employees Attendance Table */}
-      <div className="bg-white rounded-2xl border border-slate-100 shadow-xs overflow-hidden">
+      <div className="bg-white border-y sm:border border-slate-200 rounded-none shadow-2xs">
+        {/* Toolbar */}
+        <div className="px-4 sm:px-5 pt-4 sm:pt-5 pb-4 sm:pb-5 flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3">
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              readOnly
+              placeholder="Showing all staff members..."
+              className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-400 focus:outline-none"
+            />
+          </div>
+          <div className="flex items-center gap-2 text-xs text-slate-500 font-semibold whitespace-nowrap">
+            <span className="text-blue-600 font-bold">{employees.length}</span> Staff Members
+          </div>
+        </div>
+
         {loading ? (
           <div className="flex items-center justify-center h-48">
             <div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
           </div>
         ) : (
-          <div className="dental-table-container">
-            <table className="dental-table">
+          <div className="w-full overflow-x-auto border-t border-slate-200">
+            <table className="w-full min-w-[700px] text-left border-collapse table-auto text-xs">
               <thead>
-                <tr>
-                  <th className="py-3.5 px-6">Staff ID</th>
-                  <th className="py-3.5 px-4">Employee Name</th>
-                  <th className="py-3.5 px-4">Position / Dept</th>
-                  <th className="py-3.5 px-4">Status Today</th>
-                  <th className="py-3.5 px-4">Recorded Logs</th>
-                  <th className="py-3.5 px-6 text-right">Log Attendance</th>
+                <tr className="border-b border-slate-200 bg-slate-50/75 select-none">
+                  <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                    <span className="inline-flex items-center gap-1.5">Staff ID <ArrowUpDown className="w-3 h-3 text-slate-400" /></span>
+                  </th>
+                  <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                    <span className="inline-flex items-center gap-1.5">Employee Name <ArrowUpDown className="w-3 h-3 text-slate-400" /></span>
+                  </th>
+                  <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                    <span className="inline-flex items-center gap-1.5">Position / Dept <ArrowUpDown className="w-3 h-3 text-slate-400" /></span>
+                  </th>
+                  <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                    <span className="inline-flex items-center gap-1.5">Status Today <ArrowUpDown className="w-3 h-3 text-slate-400" /></span>
+                  </th>
+                  <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                    <span className="inline-flex items-center gap-1.5">Recorded Logs <ArrowUpDown className="w-3 h-3 text-slate-400" /></span>
+                  </th>
+                  <th className="py-3 px-5 text-xs font-semibold text-slate-500 text-right whitespace-nowrap">Log Attendance</th>
                 </tr>
               </thead>
               <tbody>
@@ -112,30 +138,30 @@ const StaffAttendance = () => {
                   );
 
                   return (
-                    <tr key={emp._id} className="hover:bg-slate-50/80 transition">
-                      <td className="py-4 px-6 font-mono font-bold text-blue-600">
+                    <tr key={emp._id} className="border-b border-slate-100 hover:bg-slate-50/75 transition-colors group bg-white">
+                      <td className="py-3.5 px-5 font-mono font-bold text-blue-600">
                         {emp.employee_id}
                       </td>
-                      <td className="py-4 px-4 font-bold text-slate-900">
+                      <td className="py-3.5 px-5 font-bold text-slate-900">
                         {emp.name}
                       </td>
-                      <td className="py-4 px-4 text-slate-600">
+                      <td className="py-3.5 px-5 text-slate-600">
                         {emp.position} <span className="text-slate-400 font-normal">({emp.department})</span>
                       </td>
-                      <td className="py-4 px-4">
+                      <td className="py-3.5 px-5">
                         {todayLog ? (
                           <StatusBadge status={todayLog.status} />
                         ) : (
                           <span className="text-[11px] text-amber-600 font-bold">Pending Log</span>
                         )}
                       </td>
-                      <td className="py-4 px-4 text-slate-500 font-mono">
+                      <td className="py-3.5 px-5 text-slate-500 font-mono">
                         {todayLog ? `${todayLog.check_in || 'N/A'} - ${todayLog.check_out || 'N/A'}` : '—'}
                       </td>
-                      <td className="py-4 px-6 text-right">
+                      <td className="py-3.5 px-5 text-right">
                         <button
                           onClick={() => handleOpenAttendance(emp)}
-                          className="px-3 py-1.5 bg-blue-50 hover:bg-blue-600 hover:text-white font-bold text-blue-600 rounded-lg transition text-xs shadow-2xs"
+                          className="px-3 py-1.5 bg-blue-50 hover:bg-blue-600 hover:text-white font-bold text-blue-600 rounded-lg transition text-xs shadow-2xs cursor-pointer"
                         >
                           {todayLog ? 'Update Log' : '+ Record'}
                         </button>

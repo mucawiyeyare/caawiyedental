@@ -14,7 +14,8 @@ import {
   CheckCircle,
   Clock,
   ArrowUpRight,
-  TrendingDown
+  TrendingDown,
+  ArrowUpDown
 } from 'lucide-react';
 
 const PaymentList = () => {
@@ -128,7 +129,7 @@ const PaymentList = () => {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         
         {/* TODAY BILLED */}
-        <div className="bg-white p-5 rounded-3xl border border-slate-100 shadow-2xs space-y-1.5">
+        <div className="bg-white p-5 rounded-none sm:rounded-xl border border-slate-200 shadow-2xs space-y-1.5">
           <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
             TODAY BILLED
           </span>
@@ -141,12 +142,12 @@ const PaymentList = () => {
         </div>
 
         {/* TODAY COLLECTED */}
-        <div className="bg-white p-5 rounded-3xl border border-slate-100 shadow-2xs space-y-1.5">
+        <div className="bg-white p-5 rounded-none sm:rounded-xl border border-slate-200 shadow-2xs space-y-1.5">
           <div className="flex justify-between items-center">
             <span className="text-[11px] font-bold text-emerald-700 uppercase tracking-wider">
               TODAY COLLECTED
             </span>
-            <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black uppercase">
+            <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold uppercase">
               Settled
             </span>
           </div>
@@ -159,12 +160,12 @@ const PaymentList = () => {
         </div>
 
         {/* TODAY PENDING */}
-        <div className="bg-white p-5 rounded-3xl border border-slate-100 shadow-2xs space-y-1.5">
+        <div className="bg-white p-5 rounded-none sm:rounded-xl border border-slate-200 shadow-2xs space-y-1.5">
           <div className="flex justify-between items-center">
             <span className="text-[11px] font-bold text-rose-700 uppercase tracking-wider">
               TODAY PENDING
             </span>
-            <span className="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-black uppercase">
+            <span className="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-bold uppercase">
               Balance
             </span>
           </div>
@@ -178,10 +179,10 @@ const PaymentList = () => {
 
       </div>
 
-      {/* ── Search & Payment Method Filter Bar ── */}
-      <div className="bg-white p-4 sm:p-5 rounded-3xl border border-slate-100 shadow-2xs space-y-4">
+      {/* ── Search & Payment Method Filter Bar & Table (Flat sides, Reference Ledger Design) ── */}
+      <div className="bg-white border-y sm:border border-slate-200 rounded-none shadow-2xs">
         
-        <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3 no-print">
+        <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3 no-print px-4 sm:px-5 pt-4 sm:pt-5 pb-4 sm:pb-5">
           {/* Search Box */}
           <div className="relative flex-1">
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -190,7 +191,7 @@ const PaymentList = () => {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search by Receipt No (e.g. REC-2026-0001), Patient, or Doctor..."
-              className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-xs font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 transition"
+              className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 transition"
             />
           </div>
 
@@ -199,7 +200,7 @@ const PaymentList = () => {
             <select
               value={methodFilter}
               onChange={(e) => setMethodFilter(e.target.value)}
-              className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-xs font-bold text-slate-700 focus:bg-white focus:outline-none cursor-pointer"
+              className="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 focus:bg-white focus:outline-none cursor-pointer"
             >
               <option value="">All Payment Methods</option>
               <option value="Cash">💵 Cash</option>
@@ -208,6 +209,11 @@ const PaymentList = () => {
               <option value="Card">💳 Card</option>
               <option value="Bank Transfer">🏦 Bank Transfer</option>
             </select>
+          </div>
+
+          {/* Result count */}
+          <div className="hidden sm:flex items-center px-3.5 py-2 bg-slate-50 rounded-xl border border-slate-200 text-slate-600 font-mono text-xs whitespace-nowrap">
+            <span className="font-bold text-emerald-600 mr-1.5">{filtered.length}</span> Receipts
           </div>
         </div>
 
@@ -218,64 +224,98 @@ const PaymentList = () => {
             <p className="text-xs text-slate-400 font-medium">Loading receipts...</p>
           </div>
         ) : filtered.length === 0 ? (
-          <div className="text-center py-16 bg-slate-50 rounded-2xl border border-dashed border-slate-200 p-6">
+          <div className="text-center py-16 m-4 bg-slate-50 rounded-xl border border-dashed border-slate-200 p-6">
             <Receipt className="w-9 h-9 text-slate-300 mx-auto mb-2" />
             <p className="text-sm font-bold text-slate-700">No payment receipts found</p>
             <p className="text-xs text-slate-400 mt-0.5">Try searching with a different term or complete a checkout.</p>
           </div>
         ) : (
           <>
-            {/* Desktop Table View */}
-            <div className="hidden lg:block dental-table-container">
-              <table className="dental-table">
+            {/* Desktop Table View - Flat Minimal Reference Design */}
+            <div className="hidden lg:block w-full overflow-x-auto border-t border-slate-200">
+              <table className="w-full min-w-[1100px] text-left border-collapse table-auto">
                 <thead>
-                  <tr>
-                    <th className="py-3 px-4">RECEIPT #</th>
-                    <th className="py-3 px-4">DATE & TIME</th>
-                    <th className="py-3 px-4">PATIENT</th>
-                    <th className="py-3 px-4">DOCTOR</th>
-                    <th className="py-3 px-4">CATEGORY</th>
-                    <th className="py-3 px-4">METHOD</th>
-                    <th className="py-3 px-4 text-right">AMOUNT ($)</th>
-                    <th className="py-3 px-4">CASHIER</th>
-                    <th className="py-3 px-4 text-right">RECEIPT</th>
+                  <tr className="border-b border-slate-200 bg-slate-50/75 select-none">
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap w-[170px]">
+                      <span className="inline-flex items-center gap-1.5">
+                        Receipt # <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      </span>
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1.5">
+                        Date & Time <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      </span>
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1.5">
+                        Patient / Customer <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      </span>
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1.5">
+                        Doctor <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      </span>
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1.5">
+                        Category <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      </span>
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1.5">
+                        Method <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      </span>
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap text-right">
+                      <span className="inline-flex items-center gap-1.5 justify-end">
+                        Amount ($) <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      </span>
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1.5">
+                        Cashier <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      </span>
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap text-right">
+                      Action
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
                   {filtered.map((p) => (
-                    <tr key={p._id} className="hover:bg-slate-50/80 transition group">
-                      <td className="py-3.5 px-4 font-mono font-bold text-blue-600 hover:underline cursor-pointer" onClick={() => handleOpenReceipt(p)}>
+                    <tr key={p._id} className="border-b border-slate-100 hover:bg-slate-50/75 transition-colors group bg-white">
+                      <td className="py-3.5 px-5 font-mono font-bold text-blue-600 hover:underline cursor-pointer" onClick={() => handleOpenReceipt(p)}>
                         {p.receipt_number}
                       </td>
-                      <td className="py-3.5 px-4 text-slate-600 font-mono text-[11px]">
+                      <td className="py-3.5 px-5 text-slate-600 font-mono text-xs whitespace-nowrap">
                         {new Date(p.payment_date).toLocaleDateString()}, {new Date(p.payment_date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                       </td>
-                      <td className="py-3.5 px-4">
+                      <td className="py-3.5 px-5">
                         <span className="font-bold text-slate-900 block">{p.patient_id?.name || 'Walk-in'}</span>
-                        <span className="text-[10px] text-slate-400 font-mono">{p.patient_id?.telephone || p.patient_id?.patient_number}</span>
+                        <span className="text-[11px] text-slate-400 font-mono">{p.patient_id?.telephone || p.patient_id?.patient_number}</span>
                       </td>
-                      <td className="py-3.5 px-4 text-slate-800 font-bold">
-                        {p.doctor_id?.full_name ? `Dr. ${p.doctor_id.full_name}` : 'Dr. System Administrator'}
+                      <td className="py-3.5 px-5 text-slate-800 font-medium">
+                        {p.doctor_id?.full_name ? `Dr. ${p.doctor_id.full_name.replace(/^Dr\.\s*/i, '')}` : 'Dr. System Administrator'}
                       </td>
-                      <td className="py-3.5 px-4 text-slate-600 font-medium">
+                      <td className="py-3.5 px-5 text-slate-600 font-medium">
                         {p.payment_category}
                       </td>
-                      <td className="py-3.5 px-4">
+                      <td className="py-3.5 px-5">
                         {renderMethodBadge(p.payment_method)}
                       </td>
-                      <td className="py-3.5 px-4 text-right font-mono font-black text-emerald-600 text-sm">
+                      <td className="py-3.5 px-5 text-right font-mono font-bold text-emerald-600 text-sm">
                         ${Number(p.amount || 0).toFixed(2)}
                       </td>
-                      <td className="py-3.5 px-4 text-slate-700 font-medium text-[11px]">
+                      <td className="py-3.5 px-5 text-slate-700 font-medium text-xs">
                         {p.received_by_name || p.received_by?.full_name || p.received_by?.username || 'Cashier'}
                       </td>
-                      <td className="py-3.5 px-4 text-right">
+                      <td className="py-3.5 px-5 text-right whitespace-nowrap">
                         <button
                           onClick={() => handleOpenReceipt(p)}
-                          className="px-3 py-1.5 bg-blue-50 hover:bg-blue-600 hover:text-white text-blue-600 font-bold rounded-xl text-xs transition cursor-pointer flex items-center gap-1.5 ml-auto"
+                          className="px-3 py-1 bg-slate-100 hover:bg-blue-600 hover:text-white text-slate-700 font-semibold rounded-md text-xs transition cursor-pointer inline-flex items-center gap-1.5"
                         >
                           <Printer className="w-3.5 h-3.5" />
-                          <span>Print</span>
+                          <span>Receipt</span>
                         </button>
                       </td>
                     </tr>
@@ -285,9 +325,9 @@ const PaymentList = () => {
             </div>
 
             {/* Mobile & Tablet Stacked Cards View */}
-            <div className="lg:hidden grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div className="lg:hidden p-4 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               {filtered.map((p) => (
-                <div key={p._id} className="p-4 bg-slate-50/70 border border-slate-200/80 rounded-2xl space-y-3">
+                <div key={p._id} className="p-4 bg-slate-50/70 border border-slate-200/80 rounded-xl space-y-3">
                   <div className="flex justify-between items-start">
                     <div>
                       <span className="font-mono font-black text-blue-600 text-xs">{p.receipt_number}</span>

@@ -31,7 +31,8 @@ import {
   Calendar,
   Sparkles,
   ArrowRight,
-  Users
+  Users,
+  ArrowUpDown
 } from 'lucide-react';
 import SearchableSelect from '../../components/ui/SearchableSelect.jsx';
 
@@ -466,15 +467,15 @@ const LabManager = () => {
         </div>
       </div>
 
-      {/* TAB 1: PENDING LABORATORY SESSIONS */}
+      {/* TAB 1: PENDING LABORATORY SESSIONS (Flat sides, clean modern ledger design) */}
       {activeTab === 'pending' && (
-        <div className="bg-white rounded-2xl border border-slate-100 shadow-xs overflow-hidden">
+        <div className="bg-white border-y sm:border border-slate-200 rounded-none shadow-2xs">
           {loading ? (
             <div className="flex items-center justify-center h-48">
               <div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
             </div>
           ) : filteredPending.length === 0 ? (
-            <div className="text-center py-16 space-y-2">
+            <div className="text-center py-16 space-y-2 m-4 bg-slate-50 rounded-xl border border-dashed border-slate-200">
               <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto">
                 <CheckCircle className="w-6 h-6" />
               </div>
@@ -484,18 +485,44 @@ const LabManager = () => {
               </p>
             </div>
           ) : (
-            <div className="dental-table-container">
-              <table className="dental-table">
+            <div className="w-full overflow-x-auto">
+              <table className="w-full min-w-[980px] text-left border-collapse table-auto">
                 <thead>
-                  <tr>
-                    <th className="py-3.5 px-5">Session #</th>
-                    <th className="py-3.5 px-4">Patient Name & ID</th>
-                    <th className="py-3.5 px-4">Requested Test(s)</th>
-                    <th className="py-3.5 px-4">Requested By</th>
-                    <th className="py-3.5 px-4">Date / Time</th>
-                    <th className="py-3.5 px-4">Clinical Reason</th>
-                    <th className="py-3.5 px-4">Status</th>
-                    <th className="py-3.5 px-5 text-right">Cashier Action</th>
+                  <tr className="border-b border-slate-200 bg-slate-50/75 select-none">
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap w-[140px]">
+                      <span className="inline-flex items-center gap-1.5">
+                        Session # <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      </span>
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1.5">
+                        Patient Name & ID <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      </span>
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1.5">
+                        Requested Test(s) <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      </span>
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1.5">
+                        Requested By <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      </span>
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1.5">
+                        Date / Time <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      </span>
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                      Clinical Reason
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                      Status
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap text-right">
+                      Cashier Action
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -578,26 +605,50 @@ const LabManager = () => {
         </div>
       )}
 
-      {/* TAB 2: COMPLETED RESULTS ARCHIVE */}
+      {/* TAB 2: COMPLETED RESULTS ARCHIVE (Flat sides, clean modern ledger design) */}
       {activeTab === 'completed' && (
-        <div className="bg-white rounded-2xl border border-slate-100 shadow-xs overflow-hidden">
+        <div className="bg-white border-y sm:border border-slate-200 rounded-none shadow-2xs">
           {filteredCompleted.length === 0 ? (
-            <div className="text-center py-16 text-slate-400 text-xs">
+            <div className="text-center py-16 m-4 bg-slate-50 rounded-xl border border-dashed border-slate-200 text-slate-400 text-xs">
               No completed laboratory records match your search.
             </div>
           ) : (
-            <div className="dental-table-container">
-              <table className="dental-table">
+            <div className="w-full overflow-x-auto">
+              <table className="w-full min-w-[980px] text-left border-collapse table-auto">
                 <thead>
-                  <tr>
-                    <th className="py-3.5 px-5">Session #</th>
-                    <th className="py-3.5 px-4">Patient</th>
-                    <th className="py-3.5 px-4">Laboratory Tests & Outcomes</th>
-                    <th className="py-3.5 px-4 text-right">Total Cost</th>
-                    <th className="py-3.5 px-4">Entered By</th>
-                    <th className="py-3.5 px-4">Doctor</th>
-                    <th className="py-3.5 px-4">Date Completed</th>
-                    <th className="py-3.5 px-5 text-right">Status</th>
+                  <tr className="border-b border-slate-200 bg-slate-50/75 select-none">
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap w-[140px]">
+                      <span className="inline-flex items-center gap-1.5">
+                        Session # <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      </span>
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1.5">
+                        Patient / Customer <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      </span>
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                      Laboratory Tests & Outcomes
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap text-right">
+                      <span className="inline-flex items-center gap-1.5 justify-end">
+                        Total Cost <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      </span>
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                      Entered By
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                      Doctor
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1.5">
+                        Date Completed <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      </span>
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap text-right">
+                      Status
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -671,10 +722,10 @@ const LabManager = () => {
         </div>
       )}
 
-      {/* TAB 3: TESTS CATALOG */}
+      {/* TAB 3: TESTS CATALOG (Flat sides, clean modern ledger design) */}
       {activeTab === 'catalog' && (
-        <div className="space-y-4">
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+        <div className="bg-white border-y sm:border border-slate-200 rounded-none shadow-2xs">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 p-4 sm:p-5">
             <div>
               <h3 className="text-base font-bold text-slate-900">Diagnostic Tests Catalog</h3>
               <p className="text-xs text-slate-500">
@@ -684,7 +735,7 @@ const LabManager = () => {
             {isAdmin && (
               <button
                 onClick={handleOpenAddTest}
-                className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-xs font-bold rounded-xl shadow-sm transition cursor-pointer"
+                className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-xs font-semibold rounded-xl shadow-xs transition cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 Add Lab Test
@@ -692,17 +743,35 @@ const LabManager = () => {
             )}
           </div>
 
-          <div className="dental-table-container">
-            <table className="dental-table">
+          <div className="w-full overflow-x-auto border-t border-slate-200">
+            <table className="w-full min-w-[980px] text-left border-collapse table-auto">
               <thead>
-                <tr>
-                  <th className="py-3 px-5">Code</th>
-                  <th className="py-3 px-4">Test / Disease Name</th>
-                  <th className="py-3 px-4">Category</th>
-                  <th className="py-3 px-4">Sample Type</th>
-                  <th className="py-3 px-4">Reference Range</th>
-                  <th className="py-3 px-4 text-center">Status</th>
-                  {isAdmin && <th className="py-3 px-5 text-right">Actions</th>}
+                <tr className="border-b border-slate-200 bg-slate-50/75 select-none">
+                  <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap w-[130px]">
+                    <span className="inline-flex items-center gap-1.5">
+                      Code <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                    </span>
+                  </th>
+                  <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                    <span className="inline-flex items-center gap-1.5">
+                      Test / Disease Name <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                    </span>
+                  </th>
+                  <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                    <span className="inline-flex items-center gap-1.5">
+                      Category <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                    </span>
+                  </th>
+                  <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                    Sample Type
+                  </th>
+                  <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                    Reference Range
+                  </th>
+                  <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap text-center">
+                    Status
+                  </th>
+                  {isAdmin && <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap text-right">Actions</th>}
                 </tr>
               </thead>
               <tbody>

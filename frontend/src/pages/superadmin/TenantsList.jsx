@@ -29,7 +29,8 @@ import {
   RefreshCw,
   ExternalLink,
   Layers,
-  Activity
+  Activity,
+  ArrowUpDown
 } from 'lucide-react';
 import Modal from '../../components/ui/Modal.jsx';
 
@@ -398,9 +399,9 @@ const TenantsList = () => {
       </div>
 
       {/* Tenants Table Card */}
-      <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+      <div className="bg-white border-y sm:border border-slate-200 rounded-none shadow-2xs">
         {/* Table Header & Search */}
-        <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+        <div className="p-4 sm:p-5 border-b border-slate-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
           <div>
             <h3 className="font-bold text-slate-900 text-sm">Tenant Clinics Directory</h3>
             <p className="text-xs text-slate-400 mt-0.5">All registered clinics running on this SODMAS deployment</p>
@@ -424,20 +425,22 @@ const TenantsList = () => {
         </div>
 
         {/* Table */}
-        <div className="overflow-x-auto momentum-scroll">
-          <table className="w-full text-left text-xs min-w-[760px]">
-            <thead className="bg-slate-50/70 border-b border-slate-100 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-              <tr>
-                <th className="py-3 px-5">Clinic Name & Slug</th>
-                <th className="py-3 px-4">Status</th>
-                <th className="py-3 px-4">Plan</th>
-                <th className="py-3 px-4">Brand Colors</th>
-                <th className="py-3 px-4">Stats</th>
-                <th className="py-3 px-4">Enabled Modules</th>
-                <th className="py-3 px-5 text-right">Actions</th>
+        <div className="w-full overflow-x-auto">
+          <table className="w-full text-left text-xs min-w-[760px] border-collapse table-auto">
+            <thead>
+              <tr className="border-b border-slate-200 bg-slate-50/75 select-none">
+                <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                  <span className="inline-flex items-center gap-1.5">Clinic Name &amp; Slug <ArrowUpDown className="w-3 h-3 text-slate-400" /></span>
+                </th>
+                <th className="py-3 px-4 text-xs font-semibold text-slate-500 whitespace-nowrap">Status</th>
+                <th className="py-3 px-4 text-xs font-semibold text-slate-500 whitespace-nowrap">Plan</th>
+                <th className="py-3 px-4 text-xs font-semibold text-slate-500 whitespace-nowrap">Brand Colors</th>
+                <th className="py-3 px-4 text-xs font-semibold text-slate-500 whitespace-nowrap">Stats</th>
+                <th className="py-3 px-4 text-xs font-semibold text-slate-500 whitespace-nowrap">Enabled Modules</th>
+                <th className="py-3 px-5 text-xs font-semibold text-slate-500 text-right whitespace-nowrap">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody>
               {filteredTenants.length === 0 ? (
                 <tr>
                   <td colSpan="7" className="py-12 text-center text-slate-400 text-xs">
@@ -446,7 +449,7 @@ const TenantsList = () => {
                 </tr>
               ) : (
                 filteredTenants.map((t) => (
-                  <tr key={t._id} className="hover:bg-slate-50/60 transition">
+                  <tr key={t._id} className="border-b border-slate-100 hover:bg-slate-50/75 transition-colors group bg-white">
                     <td className="py-4 px-5">
                       <div className="flex items-center gap-3">
                         <div

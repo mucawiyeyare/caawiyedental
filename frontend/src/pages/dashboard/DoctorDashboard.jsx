@@ -22,7 +22,8 @@ import {
   FileText,
   User,
   Sparkles,
-  CalendarDays
+  CalendarDays,
+  ArrowUpDown
 } from 'lucide-react';
 
 /* ==========================================================================
@@ -674,8 +675,8 @@ const DoctorDashboard = () => {
       </div>
 
       {/* ── 4. Recent Served Patients Table ── */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/90 dark:border-slate-800 shadow-xs space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="bg-white dark:bg-slate-900 border-y sm:border border-slate-200/90 dark:border-slate-800 rounded-none shadow-2xs">
+        <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
               <Users className="w-4 h-4 text-slate-700 dark:text-slate-300" />
@@ -698,30 +699,36 @@ const DoctorDashboard = () => {
         </div>
 
         {filteredRecentPatients.length === 0 ? (
-          <div className="text-center py-12 text-slate-400 dark:text-slate-500 text-xs">
+          <div className="text-center py-12 text-slate-400 dark:text-slate-500 text-xs border-t border-slate-200 dark:border-slate-800">
             <Users className="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto mb-2" />
             <p className="font-semibold text-slate-600 dark:text-slate-300">No served patients found</p>
             <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">Patients you attend will appear in this list.</p>
           </div>
         ) : (
-          <div className="dental-table-container">
-            <table className="dental-table">
+          <div className="w-full overflow-x-auto border-t border-slate-200 dark:border-slate-800">
+            <table className="w-full min-w-[760px] text-left border-collapse table-auto text-xs">
               <thead>
-                <tr>
-                  <th className="py-3 px-4">Patient</th>
-                  <th className="py-3 px-4">Patient ID</th>
-                  <th className="py-3 px-4">Visit Date & Time</th>
-                  <th className="py-3 px-4">Service / Consultation</th>
-                  <th className="py-3 px-4">Visit Status</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
+                <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/75 dark:bg-slate-800/75 select-none">
+                  <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                    <span className="inline-flex items-center gap-1.5">Patient <ArrowUpDown className="w-3 h-3 text-slate-400" /></span>
+                  </th>
+                  <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                    <span className="inline-flex items-center gap-1.5">Patient ID <ArrowUpDown className="w-3 h-3 text-slate-400" /></span>
+                  </th>
+                  <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                    <span className="inline-flex items-center gap-1.5">Visit Date &amp; Time <ArrowUpDown className="w-3 h-3 text-slate-400" /></span>
+                  </th>
+                  <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">Service / Consultation</th>
+                  <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">Visit Status</th>
+                  <th className="py-3 px-5 text-xs font-semibold text-slate-500 text-right whitespace-nowrap">Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {filteredRecentPatients.map((visit) => {
                   const patient = visit.patient_id;
                   return (
-                    <tr key={visit._id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition">
-                      <td className="py-3.5 px-4">
+                    <tr key={visit._id} className="border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50/75 dark:hover:bg-slate-800/50 transition-colors group bg-white dark:bg-slate-900">
+                      <td className="py-3.5 px-5">
                         <div className="flex items-center gap-2.5">
                           <div className="w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 flex items-center justify-center font-bold text-xs uppercase shrink-0">
                             {(patient?.name || 'P').charAt(0)}
@@ -733,11 +740,11 @@ const DoctorDashboard = () => {
                         </div>
                       </td>
 
-                      <td className="py-3.5 px-4 font-mono font-bold text-slate-700 dark:text-slate-300">
+                      <td className="py-3.5 px-5 font-mono font-bold text-slate-700 dark:text-slate-300">
                         {patient?.patient_number || '—'}
                       </td>
 
-                      <td className="py-3.5 px-4 text-slate-600 dark:text-slate-400 font-mono text-[11px]">
+                      <td className="py-3.5 px-5 text-slate-600 dark:text-slate-400 font-mono text-[11px]">
                         {new Date(visit.visit_date || visit.createdAt).toLocaleDateString('en-US', {
                           day: '2-digit',
                           month: 'short',
@@ -745,15 +752,15 @@ const DoctorDashboard = () => {
                         })} • {new Date(visit.visit_date || visit.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                       </td>
 
-                      <td className="py-3.5 px-4 font-semibold text-slate-800 dark:text-slate-200">
+                      <td className="py-3.5 px-5 font-semibold text-slate-800 dark:text-slate-200">
                         {visit.reason || 'General Dental Consultation'}
                       </td>
 
-                      <td className="py-3.5 px-4">
+                      <td className="py-3.5 px-5">
                         <StatusBadge status={visit.status} />
                       </td>
 
-                      <td className="py-3.5 px-4 text-right">
+                      <td className="py-3.5 px-5 text-right whitespace-nowrap">
                         <button
                           onClick={() => navigate('/visits')}
                           className="px-3 py-1.5 bg-slate-900 hover:bg-black dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900 font-bold rounded-lg transition text-[11px] cursor-pointer"

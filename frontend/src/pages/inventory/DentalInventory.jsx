@@ -34,7 +34,8 @@ import {
   Layers,
   Settings,
   X,
-  Edit3
+  Edit3,
+  ArrowUpDown
 } from 'lucide-react';
 
 const DentalInventory = () => {
@@ -391,9 +392,9 @@ const DentalInventory = () => {
         </div>
       </div>
 
-      {/* ── Search & Filter Controls ── */}
-      <div className="bg-white p-4 sm:p-5 rounded-3xl border border-slate-100 shadow-2xs space-y-4">
-        <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3 no-print">
+      {/* ── Search & Filter Controls & Table (Flat sides, clean modern ledger design) ── */}
+      <div className="bg-white border-y sm:border border-slate-200 rounded-none shadow-2xs">
+        <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3 no-print px-4 sm:px-5 pt-4 sm:pt-5 pb-4 sm:pb-5">
           
           <div className="relative flex-1">
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -402,7 +403,7 @@ const DentalInventory = () => {
               placeholder="Search materials by name, item code, supplier..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-xs font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition"
+              className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition"
             />
           </div>
 
@@ -410,7 +411,7 @@ const DentalInventory = () => {
             <select
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
-              className="p-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-xs font-bold text-slate-700 focus:bg-white cursor-pointer"
+              className="p-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 focus:bg-white cursor-pointer"
             >
               <option value="">All Categories ({categories.length})</option>
               {categories.map(c => (
@@ -421,7 +422,7 @@ const DentalInventory = () => {
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="p-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-xs font-bold text-slate-700 focus:bg-white cursor-pointer"
+              className="p-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 focus:bg-white cursor-pointer"
             >
               <option value="">All Statuses</option>
               <option value="In Stock">In Stock</option>
@@ -429,6 +430,10 @@ const DentalInventory = () => {
               <option value="Out of Stock">Out of Stock</option>
               <option value="Expired">Expired</option>
             </select>
+
+            <div className="hidden sm:flex items-center px-3.5 py-2 bg-slate-50 rounded-xl border border-slate-200 text-slate-600 font-mono text-xs whitespace-nowrap">
+              <span className="font-bold text-blue-600 mr-1.5">{filteredItems.length}</span> Items
+            </div>
           </div>
 
         </div>
@@ -440,7 +445,7 @@ const DentalInventory = () => {
             <p className="text-xs text-slate-400 font-medium">Loading inventory...</p>
           </div>
         ) : filteredItems.length === 0 ? (
-          <div className="text-center py-16 bg-slate-50 rounded-2xl border border-dashed border-slate-200 p-6">
+          <div className="text-center py-16 m-4 bg-slate-50 rounded-xl border border-dashed border-slate-200 p-6">
             <Boxes className="w-9 h-9 text-slate-300 mx-auto mb-2" />
             <p className="text-sm font-bold text-slate-700">No inventory materials found</p>
             <p className="text-xs text-slate-400 mt-0.5">Click "Add Dental Material" to register inventory supplies.</p>
@@ -448,60 +453,96 @@ const DentalInventory = () => {
         ) : (
           <>
             {/* Desktop Table View */}
-            <div className="hidden lg:block dental-table-container">
-              <table className="dental-table">
+            <div className="hidden lg:block w-full overflow-x-auto border-t border-slate-200">
+              <table className="w-full min-w-[1100px] text-left border-collapse table-auto">
                 <thead>
-                  <tr>
-                    <th className="py-3 px-4">ITEM CODE</th>
-                    <th className="py-3 px-4">MATERIAL / DEVICE</th>
-                    <th className="py-3 px-4">CATEGORY</th>
-                    <th className="py-3 px-4">SUPPLIER</th>
-                    <th className="py-3 px-4 text-center">PURCHASED</th>
-                    <th className="py-3 px-4 text-center">USED</th>
-                    <th className="py-3 px-4 text-center">AVAILABLE</th>
-                    <th className="py-3 px-4 text-right">UNIT PRICE</th>
-                    <th className="py-3 px-4 text-center">STATUS</th>
-                    <th className="py-3 px-4 text-right">ACTIONS</th>
+                  <tr className="border-b border-slate-200 bg-slate-50/75 select-none">
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap w-[150px]">
+                      <span className="inline-flex items-center gap-1.5">
+                        Item Code <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      </span>
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1.5">
+                        Material / Device <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      </span>
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1.5">
+                        Category <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      </span>
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1.5">
+                        Supplier <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      </span>
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap text-center">
+                      <span className="inline-flex items-center gap-1.5 justify-center">
+                        Purchased <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      </span>
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap text-center">
+                      <span className="inline-flex items-center gap-1.5 justify-center">
+                        Used <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      </span>
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap text-center">
+                      <span className="inline-flex items-center gap-1.5 justify-center">
+                        Available <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      </span>
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap text-right">
+                      <span className="inline-flex items-center gap-1.5 justify-end">
+                        Unit Price <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      </span>
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap text-center">
+                      Status
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap text-right">
+                      Actions
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
                   {filteredItems.map((item) => (
-                    <tr key={item._id} className="hover:bg-slate-50/80 transition">
-                      <td className="py-3.5 px-4 font-mono font-bold text-blue-600">
+                    <tr key={item._id} className="border-b border-slate-100 hover:bg-slate-50/75 transition-colors group bg-white">
+                      <td className="py-3.5 px-5 font-mono font-bold text-blue-600 text-xs whitespace-nowrap">
                         {item.item_code || 'INV-MAT'}
                       </td>
-                      <td className="py-3.5 px-4">
-                        <span className="font-bold text-slate-900 block">{item.name}</span>
+                      <td className="py-3.5 px-5">
+                        <span className="font-bold text-slate-900 block text-xs">{item.name}</span>
                         {item.expiry_date && (
-                          <span className="text-[10px] text-slate-400 font-mono">
+                          <span className="text-[11px] text-slate-400 font-mono">
                             Exp: {new Date(item.expiry_date).toLocaleDateString()}
                           </span>
                         )}
                       </td>
-                      <td className="py-3.5 px-4">
-                        <span className="px-2 py-0.5 rounded-lg bg-blue-50 text-blue-700 font-bold text-[10px] border border-blue-100">
+                      <td className="py-3.5 px-5">
+                        <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 font-semibold text-xs border border-blue-100">
                           {item.category}
                         </span>
                       </td>
-                      <td className="py-3.5 px-4 text-slate-600 font-medium">
+                      <td className="py-3.5 px-5 text-slate-600 font-medium text-xs">
                         {item.supplier}
                       </td>
-                      <td className="py-3.5 px-4 text-center font-mono font-bold text-slate-700">
+                      <td className="py-3.5 px-5 text-center font-mono font-bold text-slate-700 text-xs">
                         {item.quantity_purchased}
                       </td>
-                      <td className="py-3.5 px-4 text-center font-mono font-bold text-rose-600">
+                      <td className="py-3.5 px-5 text-center font-mono font-bold text-rose-600 text-xs">
                         {item.quantity_used || 0}
                       </td>
-                      <td className="py-3.5 px-4 text-center font-mono font-black text-emerald-700 text-sm">
+                      <td className="py-3.5 px-5 text-center font-mono font-bold text-emerald-700 text-xs">
                         {item.quantity_available}
                       </td>
-                      <td className="py-3.5 px-4 text-right font-mono font-bold text-slate-900">
+                      <td className="py-3.5 px-5 text-right font-mono font-bold text-slate-900 text-xs">
                         ${Number(item.unit_price || 0).toFixed(2)}
                       </td>
-                      <td className="py-3.5 px-4 text-center">
+                      <td className="py-3.5 px-5 text-center">
                         {getStatusBadge(item.status, item.quantity_available, item.reorder_level)}
                       </td>
-                      <td className="py-3.5 px-4 text-right">
+                      <td className="py-3.5 px-5 text-right whitespace-nowrap">
                         <div className="flex items-center justify-end gap-1.5">
                           {canManage && (
                             <>

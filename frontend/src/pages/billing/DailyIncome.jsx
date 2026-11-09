@@ -19,7 +19,8 @@ import {
   TrendingUp,
   Percent,
   RefreshCw,
-  FileText
+  FileText,
+  ArrowUpDown
 } from 'lucide-react';
 
 const DailyIncome = () => {
@@ -239,17 +240,17 @@ const DailyIncome = () => {
         </div>
       </div>
 
-      {/* Main Transactions Ledger Card */}
-      <div className="bg-white p-4 sm:p-5 rounded-3xl border border-slate-100 shadow-2xs space-y-4">
+      {/* Main Transactions Ledger Card (Flat sides, clean modern ledger design) */}
+      <div className="bg-white border-y sm:border border-slate-200 rounded-none shadow-2xs">
         
         {/* Table Search & Filter Bar */}
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 no-print">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 no-print px-4 sm:px-5 pt-4 sm:pt-5 pb-4 sm:pb-5">
           <div className="flex items-center gap-2">
-            <h3 className="font-black text-slate-900 text-sm flex items-center gap-2">
+            <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2">
               <Receipt className="w-4 h-4 text-emerald-600" />
-              <span>Daily Transaction Ledger ({transactions.length})</span>
+              <span>Daily Transaction Ledger</span>
             </h3>
-            <span className="text-[11px] text-slate-400 font-medium hidden sm:inline">• {data?.formatted_date}</span>
+            <span className="text-xs text-slate-400 font-medium hidden sm:inline">• {data?.formatted_date}</span>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
@@ -257,7 +258,7 @@ const DailyIncome = () => {
             <select
               value={methodFilter}
               onChange={(e) => setMethodFilter(e.target.value)}
-              className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 cursor-pointer"
+              className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 focus:bg-white focus:outline-none cursor-pointer"
             >
               <option value="">All Methods</option>
               <option value="Cash">💵 Cash</option>
@@ -275,20 +276,24 @@ const DailyIncome = () => {
                 placeholder="Search patient, receipt, doctor..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full pl-9 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:bg-white focus:outline-none"
+                className="w-full pl-9 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
               />
+            </div>
+
+            <div className="hidden sm:flex items-center px-3 py-1.5 bg-slate-50 rounded-xl border border-slate-200 text-slate-600 font-mono text-xs whitespace-nowrap">
+              <span className="font-bold text-emerald-600 mr-1.5">{transactions.length}</span> Receipts
             </div>
           </div>
         </div>
 
         {/* Responsive Table / Cards View */}
         {loading ? (
-          <div className="text-center py-12">
+          <div className="text-center py-14">
             <div className="w-6 h-6 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin mx-auto mb-2" />
             <p className="text-xs text-slate-400">Loading daily transactions...</p>
           </div>
         ) : transactions.length === 0 ? (
-          <div className="text-center py-12 bg-slate-50 rounded-2xl border border-dashed border-slate-200 p-6">
+          <div className="text-center py-12 m-4 bg-slate-50 rounded-xl border border-dashed border-slate-200 p-6">
             <Receipt className="w-8 h-8 text-slate-300 mx-auto mb-2" />
             <p className="text-xs font-bold text-slate-700">No transactions recorded on {selectedDate}</p>
             <p className="text-[11px] text-slate-400 mt-0.5">Select another date or complete a patient checkout.</p>
@@ -296,48 +301,86 @@ const DailyIncome = () => {
         ) : (
           <>
             {/* Desktop Table View */}
-            <div className="hidden lg:block dental-table-container">
-              <table className="dental-table">
+            <div className="hidden lg:block w-full overflow-x-auto border-t border-slate-200">
+              <table className="w-full min-w-[1100px] text-left border-collapse table-auto">
                 <thead>
-                  <tr>
-                    <th className="py-3 px-4">Receipt #</th>
-                    <th className="py-3 px-4">Time</th>
-                    <th className="py-3 px-4">Patient</th>
-                    <th className="py-3 px-4">Doctor</th>
-                    <th className="py-3 px-4">Service Description</th>
-                    <th className="py-3 px-4">Method</th>
-                    <th className="py-3 px-4 text-right">Gross ($)</th>
-                    <th className="py-3 px-4 text-right">Disc ($)</th>
-                    <th className="py-3 px-4 text-right">Paid Amount ($)</th>
-                    <th className="py-3 px-4 text-center">Status</th>
+                  <tr className="border-b border-slate-200 bg-slate-50/75 select-none">
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap w-[160px]">
+                      <span className="inline-flex items-center gap-1.5">
+                        Receipt # <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      </span>
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1.5">
+                        Time <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      </span>
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1.5">
+                        Patient / Customer <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      </span>
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1.5">
+                        Doctor <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      </span>
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1.5">
+                        Service Description <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      </span>
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1.5">
+                        Method <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      </span>
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap text-right">
+                      <span className="inline-flex items-center gap-1.5 justify-end">
+                        Gross ($) <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      </span>
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap text-right">
+                      <span className="inline-flex items-center gap-1.5 justify-end">
+                        Disc ($) <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      </span>
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap text-right">
+                      <span className="inline-flex items-center gap-1.5 justify-end">
+                        Paid ($) <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      </span>
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap text-center">
+                      Status
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
                   {transactions.map((tx) => (
-                    <tr key={tx.payment_id} className="hover:bg-slate-50/80 transition">
-                      <td className="py-3 px-4 font-mono font-bold text-purple-900">{tx.receipt_number}</td>
-                      <td className="py-3 px-4 text-slate-500 font-mono">{new Date(tx.payment_date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</td>
-                      <td className="py-3 px-4">
-                        <span className="font-bold text-slate-900 block">{tx.patient_name}</span>
-                        <span className="text-[10px] text-slate-400 font-mono">{tx.patient_number}</span>
+                    <tr key={tx.payment_id} className="border-b border-slate-100 hover:bg-slate-50/75 transition-colors group bg-white">
+                      <td className="py-3.5 px-5 font-mono font-bold text-blue-600 text-xs whitespace-nowrap">{tx.receipt_number}</td>
+                      <td className="py-3.5 px-5 text-slate-500 font-mono text-xs whitespace-nowrap">{new Date(tx.payment_date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</td>
+                      <td className="py-3.5 px-5">
+                        <span className="font-bold text-slate-900 block text-xs">{tx.patient_name}</span>
+                        <span className="text-[11px] text-slate-400 font-mono">{tx.patient_number}</span>
                       </td>
-                      <td className="py-3 px-4 text-slate-700 font-medium">{tx.doctor_name}</td>
-                      <td className="py-3 px-4 text-slate-600 max-w-[200px] truncate" title={tx.service_names}>
+                      <td className="py-3.5 px-5 text-slate-700 font-medium text-xs">Dr. {(tx.doctor_name || '').replace(/^Dr\.\s*/i, '')}</td>
+                      <td className="py-3.5 px-5 text-slate-600 text-xs max-w-[200px] truncate" title={tx.service_names}>
                         {tx.service_names}
                       </td>
-                      <td className="py-3 px-4 font-medium text-slate-700">
-                        <span className="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-800 text-[10px] font-bold">
+                      <td className="py-3.5 px-5 font-medium text-slate-700">
+                        <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-800 text-[11px] font-semibold">
                           {tx.payment_method}
                         </span>
                       </td>
-                      <td className="py-3 px-4 text-right font-mono text-slate-500">${tx.gross_amount.toFixed(2)}</td>
-                      <td className="py-3 px-4 text-right font-mono text-amber-600">
+                      <td className="py-3.5 px-5 text-right font-mono text-slate-500 text-xs">${tx.gross_amount.toFixed(2)}</td>
+                      <td className="py-3.5 px-5 text-right font-mono text-amber-600 text-xs">
                         {tx.discount > 0 ? `-$${tx.discount.toFixed(2)}` : '—'}
                       </td>
-                      <td className="py-3 px-4 text-right font-mono font-black text-emerald-700 text-sm">
+                      <td className="py-3.5 px-5 text-right font-mono font-bold text-emerald-600 text-xs">
                         ${tx.final_paid_amount.toFixed(2)}
                       </td>
-                      <td className="py-3 px-4 text-center">
+                      <td className="py-3.5 px-5 text-center">
                         <StatusBadge status={tx.payment_status} />
                       </td>
                     </tr>

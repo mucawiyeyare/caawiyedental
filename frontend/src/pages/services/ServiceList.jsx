@@ -3,7 +3,7 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { getServicesApi, createServiceApi, updateServiceApi, deleteServiceApi } from '../../api/endpoints.js';
 import Modal from '../../components/ui/Modal.jsx';
 import StatusBadge from '../../components/ui/StatusBadge.jsx';
-import { Sparkles, Search, Plus, Edit2, CheckCircle2, Trash2, Stethoscope } from 'lucide-react';
+import { Sparkles, Search, Plus, Edit2, CheckCircle2, Trash2, Stethoscope, ArrowUpDown } from 'lucide-react';
 
 const ServiceList = () => {
   const { user } = useAuth();
@@ -121,57 +121,86 @@ const ServiceList = () => {
         )}
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="sm:col-span-2 bg-white p-3 rounded-2xl border border-slate-100 shadow-xs flex items-center gap-2">
-          <Search className="w-4 h-4 text-slate-400" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search procedures by name or code (e.g. SRV-001, Root Canal)..."
-            className="w-full text-xs font-medium focus:outline-hidden"
-          />
+      {/* Procedures Container (Flat sides, clean modern ledger design) */}
+      <div className="bg-white border-y sm:border border-slate-200 rounded-none shadow-2xs">
+        {/* Filters Toolbar */}
+        <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3 no-print px-4 sm:px-5 pt-4 sm:pt-5 pb-4 sm:pb-5">
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search procedures by name or code (e.g. SRV-001, Root Canal)..."
+              className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition"
+            />
+            {search && (
+              <button
+                onClick={() => setSearch('')}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400 hover:text-slate-600 cursor-pointer"
+              >
+                Clear
+              </button>
+            )}
+          </div>
+
+          <div className="w-full sm:w-64">
+            <select
+              value={categoryFilter}
+              onChange={(e) => setCategoryFilter(e.target.value)}
+              className="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 focus:bg-white focus:outline-none cursor-pointer"
+            >
+              <option value="">All Service Categories</option>
+              <option value="General Dentistry">General Dentistry</option>
+              <option value="Orthodontics">Orthodontics</option>
+              <option value="Endodontics">Endodontics (RCT)</option>
+              <option value="Periodontics">Periodontics (Gums)</option>
+              <option value="Prosthodontics">Prosthodontics (Crowns/Dentures)</option>
+              <option value="Oral Surgery">Oral Surgery (Extractions/Implants)</option>
+              <option value="Cosmetic Dentistry">Cosmetic Dentistry (Bleaching/Veneers)</option>
+              <option value="Pediatric Dentistry">Pediatric Dentistry</option>
+              <option value="Diagnostic / X-Ray">Diagnostic / X-Ray</option>
+            </select>
+          </div>
+
+          <div className="hidden sm:flex items-center px-3.5 py-2 bg-slate-50 rounded-xl border border-slate-200 text-slate-600 font-mono text-xs whitespace-nowrap">
+            <span className="font-bold text-blue-600 mr-1.5">{services.length}</span> Procedures
+          </div>
         </div>
 
-        <div className="bg-white p-2.5 rounded-2xl border border-slate-100 shadow-xs">
-          <select
-            value={categoryFilter}
-            onChange={(e) => setCategoryFilter(e.target.value)}
-            className="w-full text-xs font-bold text-slate-700 bg-transparent focus:outline-hidden"
-          >
-            <option value="">All Service Categories</option>
-            <option value="General Dentistry">General Dentistry</option>
-            <option value="Orthodontics">Orthodontics</option>
-            <option value="Endodontics">Endodontics (RCT)</option>
-            <option value="Periodontics">Periodontics (Gums)</option>
-            <option value="Prosthodontics">Prosthodontics (Crowns/Dentures)</option>
-            <option value="Oral Surgery">Oral Surgery (Extractions/Implants)</option>
-            <option value="Cosmetic Dentistry">Cosmetic Dentistry (Bleaching/Veneers)</option>
-            <option value="Pediatric Dentistry">Pediatric Dentistry</option>
-            <option value="Diagnostic / X-Ray">Diagnostic / X-Ray</option>
-          </select>
-        </div>
-      </div>
-
-      <div className="bg-white rounded-2xl border border-slate-100 shadow-xs overflow-hidden">
+        {/* Table View */}
         {loading ? (
           <div className="flex items-center justify-center h-48">
             <div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
           </div>
         ) : services.length === 0 ? (
-          <div className="text-center py-16 text-slate-400 text-xs">
+          <div className="text-center py-16 m-4 bg-slate-50 rounded-xl border border-dashed border-slate-200 text-slate-400 text-xs">
             No dental procedures found.
           </div>
         ) : (
-          <div className="dental-table-container">
-            <table className="dental-table">
+          <div className="w-full overflow-x-auto border-t border-slate-200">
+            <table className="w-full min-w-[800px] text-left border-collapse table-auto">
               <thead>
-                <tr>
-                  <th className="py-3.5 px-6">Code</th>
-                  <th className="py-3.5 px-4">Procedure Name</th>
-                  <th className="py-3.5 px-4">Category</th>
-                  <th className="py-3.5 px-4">Status</th>
-                  {isAdmin && <th className="py-3.5 px-6 text-right">Action</th>}
+                <tr className="border-b border-slate-200 bg-slate-50/75 select-none">
+                  <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap w-[140px]">
+                    <span className="inline-flex items-center gap-1.5">
+                      Code <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                    </span>
+                  </th>
+                  <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                    <span className="inline-flex items-center gap-1.5">
+                      Procedure Name <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                    </span>
+                  </th>
+                  <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                    <span className="inline-flex items-center gap-1.5">
+                      Category <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                    </span>
+                  </th>
+                  <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                    Status
+                  </th>
+                  {isAdmin && <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap text-right">Action</th>}
                 </tr>
               </thead>
               <tbody>

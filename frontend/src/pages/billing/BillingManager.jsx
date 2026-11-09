@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   getInvoicesApi,
   applyDiscountApi,
@@ -35,7 +35,10 @@ import {
   Eye,
   User,
   Stethoscope,
-  Clock
+  Clock,
+  MoreVertical,
+  ArrowUpDown,
+  UserCircle2
 } from 'lucide-react';
 
 const BillingManager = () => {
@@ -238,6 +241,276 @@ const BillingManager = () => {
     }
   };
 
+  const handleAddEditItem = () => {
+    setEditItems([
+      ...editItems,
+      { item_type: 'Treatment', description: '', quantity: 1, unit_price: 0, total_price: 0 }
+    ]);
+  };
+
+  const handleUpdateEditItem = (index, field, value) => {
+    const updated = [...editItems];
+    updated[index] = { ...updated[index], [field]: value };
+    if (field === 'quantity' || field === 'unit_price') {
+      const q = field === 'quantity' ? Number(value) || 0 : Number(updated[index].quantity) || 0;
+      const p = field === 'unit_price' ? Number(value) || 0 : Number(updated[index].unit_price) || 0;
+      updated[index].total_price = q * p;
+    }
+    setEditItems(updated);
+  };
+
+  const handleRemoveEditItem = (index) => {
+    setEditItems(editItems.filter((_, i) => i !== index));
+  };
+
+  // Official single invoice printing
+  const handlePrintInvoice = (invToPrint) => {
+    const inv = invToPrint || selectedInvoice;
+    if (!inv) return;
+
+    const patient = inv.patient_id || {};
+    const doctorName = formatDoctorName(inv.doctor_id);
+    const clinicName = user?.clinic?.name || user?.tenant?.name || 'SNAB DENTAL CLINIC';
+    const clinicAddress = user?.clinic?.address || 'Mogadishu Main Road, Isgoyska Howlwadaag, Somalia';
+    const clinicPhone = user?.clinic?.phone || '+252 61 2339093';
+    const items = inv.items || [];
+    const subtotal = Number(inv.subtotal || inv.total_amount || 0);
+    const discount = Number(inv.discount || 0);
+    const totalAmount = Number(inv.total_amount || 0);
+    const paidAmount = Number(inv.paid_amount || 0);
+    const balance = Number(inv.balance || 0);
+    const isPaid = inv.status === 'Paid' || balance <= 0;
+
+    const printWindow = window.open('', '_blank', 'width=800,height=950');
+    if (!printWindow) {
+      alert('Popup blocker prevented print window from opening. Please allow popups for this site.');
+      return;
+    }
+
+    const itemsRows = items.map((item) => `
+      <tr>
+        <td style="padding: 9px 12px; border-bottom: 1px solid #e2e8f0; font-weight: 600; color: #1e293b;">${item.description || item.item_type || 'Service'}</td>
+        <td style="padding: 9px 12px; border-bottom: 1px solid #e2e8f0; text-align: center; color: #64748b;">${item.item_type || 'Treatment'}</td>
+        <td style="padding: 9px 12px; border-bottom: 1px solid #e2e8f0; text-align: center; font-family: monospace;">${item.quantity || 1}</td>
+        <td style="padding: 9px 12px; border-bottom: 1px solid #e2e8f0; text-align: right; font-family: monospace;">$${Number(item.unit_price || 0).toFixed(2)}</td>
+        <td style="padding: 9px 12px; border-bottom: 1px solid #e2e8f0; text-align: right; font-family: monospace; font-weight: 700; color: #0f172a;">$${Number(item.total_price || (item.quantity * item.unit_price) || 0).toFixed(2)}</td>
+      </tr>
+    `).join('');
+
+    printWindow.document.write(`<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Invoice – ${inv.invoice_number}</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+    @page { size: A4 portrait; margin: 15mm; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', Arial, sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body { background: #ffffff; color: #1e293b; font-size: 12px; line-height: 1.5; padding: 20px; max-width: 720px; margin: 0 auto; }
+    .header { text-align: center; border-bottom: 2px solid #2563eb; padding-bottom: 14px; margin-bottom: 16px; }
+    .clinic-name { font-size: 18px; font-weight: 900; color: #0f172a; text-transform: uppercase; letter-spacing: 0.04em; }
+    .clinic-subtitle { font-size: 10px; font-weight: 700; color: #d97706; text-transform: uppercase; margin-top: 2px; }
+    .clinic-meta { font-size: 10px; color: #64748b; margin-top: 3px; font-family: monospace; }
+    .status-stamp { display: inline-block; padding: 4px 12px; border-radius: 9999px; font-weight: 800; font-size: 11px; text-transform: uppercase; margin-top: 6px; }
+    .status-paid { background: #ecfdf5; color: #059669; border: 1.5px solid #10b981; }
+    .status-due { background: #fff7ed; color: #ea580c; border: 1.5px solid #f97316; }
+    .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px; margin-bottom: 16px; font-size: 11px; }
+    .info-col span { display: block; color: #64748b; font-size: 10px; text-transform: uppercase; font-weight: 600; margin-bottom: 2px; }
+    .info-col strong { color: #0f172a; font-size: 13px; }
+    .items-table { width: 100%; border-collapse: collapse; margin-bottom: 16px; font-size: 11px; }
+    .items-table th { background: #f1f5f9; padding: 9px 12px; text-align: left; font-size: 10px; font-weight: 700; text-transform: uppercase; color: #475569; border-bottom: 1.5px solid #cbd5e1; }
+    .totals-box { margin-left: auto; width: 280px; background: #0f172a; color: #ffffff; border-radius: 12px; padding: 12px 14px; font-size: 11px; margin-bottom: 24px; }
+    .totals-row { display: flex; justify-content: space-between; margin-bottom: 6px; }
+    .totals-row.main { border-top: 1px solid #334155; padding-top: 6px; font-weight: 800; font-size: 13px; color: #38bdf8; }
+    .totals-row.balance { color: #f87171; font-weight: 800; font-size: 13px; border-top: 1px dashed #334155; padding-top: 6px; }
+    .footer { text-align: center; font-size: 10px; color: #94a3b8; border-top: 1px solid #e2e8f0; padding-top: 12px; margin-top: 24px; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1 class="clinic-name">${clinicName}</h1>
+    <div class="clinic-subtitle">Official Patient Billing Statement</div>
+    <div class="clinic-meta">${clinicAddress} • Tel: ${clinicPhone}</div>
+    <div class="status-stamp ${isPaid ? 'status-paid' : 'status-due'}">
+      ${isPaid ? '✓ FULLY PAID' : `BALANCE DUE: $${balance.toFixed(2)}`}
+    </div>
+  </div>
+
+  <div class="info-grid">
+    <div class="info-col">
+      <span>Patient Details:</span>
+      <strong>${patient.name || 'Walk-in Patient'}</strong>
+      <div style="color: #64748b; font-size: 11px; margin-top: 2px;">Patient No: ${patient.patient_number || '—'}</div>
+      <div style="color: #64748b; font-size: 11px;">Phone: ${patient.telephone || '—'}</div>
+    </div>
+    <div class="info-col" style="text-align: right;">
+      <span>Invoice Details:</span>
+      <strong style="color: #2563eb;">${inv.invoice_number}</strong>
+      <div style="color: #64748b; font-size: 11px; margin-top: 2px;">Date: ${new Date(inv.createdAt).toLocaleDateString()}</div>
+      <div style="color: #64748b; font-size: 11px;">Attending Doctor: <strong>${doctorName}</strong></div>
+    </div>
+  </div>
+
+  <table class="items-table">
+    <thead>
+      <tr>
+        <th>Description</th>
+        <th style="text-align: center;">Category</th>
+        <th style="text-align: center;">Qty</th>
+        <th style="text-align: right;">Unit Price</th>
+        <th style="text-align: right;">Total</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${itemsRows || '<tr><td colspan="5" style="padding: 12px; text-align: center; color: #94a3b8;">No itemized treatments recorded</td></tr>'}
+    </tbody>
+  </table>
+
+  <div class="totals-box">
+    <div class="totals-row">
+      <span>Subtotal:</span>
+      <span style="font-family: monospace;">$${subtotal.toFixed(2)}</span>
+    </div>
+    ${discount > 0 ? `
+    <div class="totals-row" style="color: #34d399;">
+      <span>Discount:</span>
+      <span style="font-family: monospace;">-$${discount.toFixed(2)}</span>
+    </div>` : ''}
+    <div class="totals-row main">
+      <span>Total Amount:</span>
+      <span style="font-family: monospace;">$${totalAmount.toFixed(2)}</span>
+    </div>
+    <div class="totals-row">
+      <span>Amount Paid:</span>
+      <span style="font-family: monospace;">$${paidAmount.toFixed(2)}</span>
+    </div>
+    <div class="totals-row balance">
+      <span>Balance Remaining:</span>
+      <span style="font-family: monospace;">$${balance.toFixed(2)}</span>
+    </div>
+  </div>
+
+  <div style="display: flex; justify-content: space-between; margin-top: 36px; padding: 0 20px;">
+    <div style="text-align: center; border-top: 1px solid #cbd5e1; width: 160px; padding-top: 6px; font-size: 10px; color: #64748b;">
+      Patient / Guardian Signature
+    </div>
+    <div style="text-align: center; border-top: 1px solid #cbd5e1; width: 160px; padding-top: 6px; font-size: 10px; color: #64748b;">
+      Authorized Cashier / Doctor
+    </div>
+  </div>
+
+  <div class="footer">
+    Thank you for choosing ${clinicName}. For inquiries, contact ${clinicPhone}.<br/>
+    Generated on ${new Date().toLocaleString()}
+  </div>
+
+  <script>
+    window.onload = function() {
+      window.print();
+    };
+  </script>
+</body>
+</html>`);
+    printWindow.document.close();
+  };
+
+  // Official consolidated invoices ledger statement printing
+  const handlePrintAllInvoices = () => {
+    if (invoices.length === 0) {
+      alert('No invoice records to print.');
+      return;
+    }
+
+    const clinicName = user?.clinic?.name || user?.tenant?.name || 'SNAB DENTAL CLINIC';
+    const clinicAddress = user?.clinic?.address || 'Mogadishu Main Road, Isgoyska Howlwadaag, Somalia';
+    const clinicPhone = user?.clinic?.phone || '+252 61 2339093';
+
+    const printWindow = window.open('', '_blank', 'width=950,height=900');
+    if (!printWindow) {
+      alert('Popup blocker prevented print window from opening. Please allow popups for this site.');
+      return;
+    }
+
+    const rows = filteredInvoices.map((inv) => `
+      <tr>
+        <td style="padding: 7px 8px; border-bottom: 1px solid #e2e8f0; font-family: monospace; font-weight: 700; color: #2563eb;">${inv.invoice_number}</td>
+        <td style="padding: 7px 8px; border-bottom: 1px solid #e2e8f0; font-family: monospace;">${new Date(inv.createdAt).toLocaleDateString()}</td>
+        <td style="padding: 7px 8px; border-bottom: 1px solid #e2e8f0; font-weight: 600;">${inv.patient_id?.name || 'Walk-in'}</td>
+        <td style="padding: 7px 8px; border-bottom: 1px solid #e2e8f0; color: #475569;">${formatDoctorName(inv.doctor_id)}</td>
+        <td style="padding: 7px 8px; border-bottom: 1px solid #e2e8f0; text-align: right; font-family: monospace; font-weight: 700;">$${Number(inv.total_amount || 0).toFixed(2)}</td>
+        <td style="padding: 7px 8px; border-bottom: 1px solid #e2e8f0; text-align: right; font-family: monospace; color: #d97706;">${Number(inv.discount || 0) > 0 ? `-$${Number(inv.discount).toFixed(2)}` : '—'}</td>
+        <td style="padding: 7px 8px; border-bottom: 1px solid #e2e8f0; text-align: right; font-family: monospace; color: #059669; font-weight: 700;">$${Number(inv.paid_amount || 0).toFixed(2)}</td>
+        <td style="padding: 7px 8px; border-bottom: 1px solid #e2e8f0; text-align: right; font-family: monospace; color: #e11d48; font-weight: 700;">$${Number(inv.balance || 0).toFixed(2)}</td>
+        <td style="padding: 7px 8px; border-bottom: 1px solid #e2e8f0; text-align: center; font-weight: 700;">${inv.status || 'Pending'}</td>
+      </tr>
+    `).join('');
+
+    printWindow.document.write(`<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Consolidated Invoices Ledger – ${clinicName}</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+    @page { size: landscape; margin: 10mm; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', Arial, sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body { background: #ffffff; color: #1e293b; font-size: 10px; line-height: 1.4; padding: 15px; }
+    .header { text-align: center; border-bottom: 2px solid #2563eb; padding-bottom: 10px; margin-bottom: 12px; }
+    .clinic-name { font-size: 16px; font-weight: 900; color: #0f172a; text-transform: uppercase; }
+    .clinic-meta { font-size: 10px; color: #64748b; margin-top: 2px; }
+    table { width: 100%; border-collapse: collapse; font-size: 10px; margin-top: 10px; }
+    th { background: #1d4ed8; color: #ffffff; padding: 7px 8px; text-align: left; font-size: 9px; text-transform: uppercase; }
+    th.text-right { text-align: right; }
+    th.text-center { text-align: center; }
+    tfoot td { background: #f1f5f9; font-weight: 800; padding: 8px; border-top: 2px solid #cbd5e1; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="clinic-name">${clinicName}</div>
+    <div style="font-weight: 700; color: #d97706; text-transform: uppercase; font-size: 11px;">Consolidated Invoices & Billing Ledger</div>
+    <div class="clinic-meta">${clinicAddress} • Tel: ${clinicPhone} • Report Date: ${new Date().toLocaleDateString()}</div>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Invoice #</th>
+        <th>Date</th>
+        <th>Patient Name</th>
+        <th>Doctor</th>
+        <th class="text-right">Total ($)</th>
+        <th class="text-right">Discount</th>
+        <th class="text-right">Paid ($)</th>
+        <th class="text-right">Balance ($)</th>
+        <th class="text-center">Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${rows}
+    </tbody>
+    <tfoot>
+      <tr>
+        <td colspan="4" style="text-transform: uppercase;">Totals (${filteredInvoices.length} Invoices)</td>
+        <td style="text-align: right; font-family: monospace;">$${totalInvoiced.toFixed(2)}</td>
+        <td style="text-align: right; font-family: monospace; color: #d97706;">-$${invoices.reduce((s, i) => s + (Number(i.discount) || 0), 0).toFixed(2)}</td>
+        <td style="text-align: right; font-family: monospace; color: #059669;">$${invoices.reduce((s, i) => s + (Number(i.paid_amount) || 0), 0).toFixed(2)}</td>
+        <td style="text-align: right; font-family: monospace; color: #e11d48;">$${totalOutstanding.toFixed(2)}</td>
+        <td style="text-align: center;">Ledger Active</td>
+      </tr>
+    </tfoot>
+  </table>
+
+  <script>
+    window.onload = function() {
+      window.print();
+    };
+  </script>
+</body>
+</html>`);
+    printWindow.document.close();
+  };
+
   const handleDeleteInvoice = async (id) => {
     try {
       await deleteInvoiceApi(id);
@@ -248,6 +521,17 @@ const BillingManager = () => {
       console.error('Error deleting invoice:', err);
       alert(err.response?.data?.message || 'Failed to delete invoice');
     }
+  };
+
+  // Clean doctor name formatting (prevents duplicate "Dr. Dr.")
+  const formatDoctorName = (doc) => {
+    if (!doc) return 'Dr. System Administrator';
+    let name = (typeof doc === 'string' ? doc : (doc.full_name || doc.username || '')).trim();
+    if (!name) return 'Dr. System Administrator';
+    while (/^Dr\.?\s+/i.test(name)) {
+      name = name.replace(/^Dr\.?\s+/i, '').trim();
+    }
+    return `Dr. ${name}`;
   };
 
   const handleExportCSV = () => {
@@ -263,7 +547,7 @@ const BillingManager = () => {
       `"${inv.patient_id?.name || 'Patient'}"`,
       inv.patient_id?.patient_number || '',
       inv.patient_id?.telephone || '',
-      `"${inv.doctor_id?.full_name ? 'Dr. ' + inv.doctor_id.full_name : 'Doctor'}"`,
+      `"${formatDoctorName(inv.doctor_id)}"`,
       inv.subtotal || inv.total_amount,
       inv.discount || 0,
       inv.total_amount || 0,
@@ -307,7 +591,7 @@ const BillingManager = () => {
           </button>
 
           <button
-            onClick={() => window.print()}
+            onClick={handlePrintAllInvoices}
             className="flex items-center justify-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-xs font-bold rounded-xl shadow-md shadow-blue-500/20 transition cursor-pointer"
           >
             <Printer className="w-4 h-4" />
@@ -365,11 +649,11 @@ const BillingManager = () => {
 
       </div>
 
-      {/* ── Filter & Invoices Data Container ── */}
-      <div className="bg-white p-4 sm:p-5 rounded-3xl border border-slate-100 shadow-2xs space-y-4">
+      {/* ── Filter & Invoices Data Container (Flat sides, clean modern ledger design) ── */}
+      <div className="bg-white border-y sm:border border-slate-200 rounded-none shadow-2xs">
         
         {/* Search Input & Status Dropdown Filter */}
-        <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3 no-print">
+        <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3 no-print px-4 sm:px-5 pt-4 sm:pt-5 pb-4 sm:pb-5">
           
           {/* Search Box */}
           <div className="relative flex-1">
@@ -379,7 +663,7 @@ const BillingManager = () => {
               placeholder="Search by Patient Name, Invoice No (INV-...), or Telephone..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-xs font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition"
+              className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition"
             />
           </div>
 
@@ -388,7 +672,7 @@ const BillingManager = () => {
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-xs font-bold text-slate-700 focus:bg-white focus:outline-none cursor-pointer"
+              className="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 focus:bg-white focus:outline-none cursor-pointer"
             >
               <option value="">All Invoices</option>
               <option value="Paid">Paid</option>
@@ -398,125 +682,221 @@ const BillingManager = () => {
             </select>
           </div>
 
+          {/* Active Results Badge */}
+          <div className="hidden sm:flex items-center px-3.5 py-2 bg-slate-50 rounded-xl border border-slate-200 text-slate-600 font-mono text-xs whitespace-nowrap">
+            <span className="font-black text-blue-600 mr-1.5">{filteredInvoices.length}</span> Invoices
+          </div>
+
         </div>
 
-        {/* ── Invoices Content (Desktop Table + Mobile/Tablet Cards) ── */}
+        {/* ── Invoices Content (Desktop & Tablet Table + Mobile Cards) ── */}
         {loading ? (
-          <div className="text-center py-16">
+          <div className="text-center py-16 px-4">
             <div className="w-7 h-7 border-3 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-2.5" />
             <p className="text-xs text-slate-400 font-medium">Loading invoices...</p>
           </div>
         ) : filteredInvoices.length === 0 ? (
-          <div className="text-center py-16 bg-slate-50 rounded-2xl border border-dashed border-slate-200 p-6">
+          <div className="text-center py-16 mx-4 mb-4 bg-slate-50 rounded-xl border border-dashed border-slate-200 p-6">
             <CreditCard className="w-9 h-9 text-slate-300 mx-auto mb-2" />
             <p className="text-sm font-bold text-slate-700">No invoices found</p>
             <p className="text-xs text-slate-400 mt-0.5">Try searching with a different keyword or filter.</p>
           </div>
         ) : (
           <>
-            {/* Desktop Table View — Responsive Blue & White Theme */}
-            <div className="hidden lg:block dental-table-container">
-              <table className="dental-table">
+            {/* Desktop & Tablet Table View — Clean Minimal Reference Design with direct reliable actions */}
+            <div className="hidden md:block w-full overflow-x-auto border-t border-slate-200">
+              <table className="w-full min-w-[1240px] text-left border-collapse table-auto">
                 <thead>
-                  <tr>
-                    <th className="py-3 px-4">INVOICE #</th>
-                    <th className="py-3 px-4">DATE</th>
-                    <th className="py-3 px-4">PATIENT</th>
-                    <th className="py-3 px-4">DOCTOR</th>
-                    <th className="py-3 px-4 text-right">TOTAL ($)</th>
-                    <th className="py-3 px-4 text-right">DISCOUNT</th>
-                    <th className="py-3 px-4 text-right">PAID ($)</th>
-                    <th className="py-3 px-4 text-right">BALANCE ($)</th>
-                    <th className="py-3 px-4 text-center">STATUS</th>
-                    <th className="py-3 px-4 text-right">ACTIONS</th>
+                  <tr className="border-b border-slate-200 bg-slate-50/75 select-none">
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap w-[185px]">
+                      <span className="inline-flex items-center gap-1.5">
+                        Invoice <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      </span>
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap min-w-[180px]">
+                      <span className="inline-flex items-center gap-1.5">
+                        Patient / Customer <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      </span>
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap min-w-[160px]">
+                      <span className="inline-flex items-center gap-1.5">
+                        Doctor <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      </span>
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap text-right w-[115px]">
+                      <span className="inline-flex items-center gap-1.5 justify-end">
+                        Total Amount <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      </span>
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap text-right w-[105px]">
+                      <span className="inline-flex items-center gap-1.5 justify-end">
+                        Discount <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      </span>
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap text-right w-[115px]">
+                      <span className="inline-flex items-center gap-1.5 justify-end">
+                        Paid Amount <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      </span>
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap text-right w-[115px]">
+                      <span className="inline-flex items-center gap-1.5 justify-end">
+                        Due Amount <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      </span>
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap text-center w-[125px]">
+                      <span className="inline-flex items-center gap-1.5 justify-center">
+                        Status <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      </span>
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap text-right w-[240px]">
+                      Actions
+                    </th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className="divide-y divide-slate-100 text-xs">
                   {filteredInvoices.map((inv) => {
                     const balance = Number(inv.balance || 0);
                     const isFullyPaid = inv.status === 'Paid' || balance <= 0;
+                    const discountVal = Number(inv.discount || 0);
+                    const totalVal = Number(inv.total_amount || 0);
+                    const paidVal = Number(inv.paid_amount || 0);
 
                     return (
-                      <tr key={inv._id} className="group">
-                        
-                        {/* Invoice # Link */}
-                        <td className="py-3.5 px-4 font-mono font-bold text-blue-600 hover:underline cursor-pointer" onClick={() => handleOpenInvoiceDetail(inv)}>
-                          {inv.invoice_number}
-                        </td>
-
-                        {/* Date */}
-                        <td className="py-3.5 px-4 text-slate-600 font-mono text-[11px]">
-                          {new Date(inv.createdAt).toLocaleDateString()}
+                      <tr
+                        key={inv._id}
+                        className="hover:bg-slate-50/70 transition-colors duration-100"
+                      >
+                        {/* Invoice # + Created on date */}
+                        <td className="py-3.5 px-5 whitespace-nowrap align-middle">
+                          <button
+                            type="button"
+                            onClick={() => handleOpenInvoiceDetail(inv)}
+                            className="font-bold text-slate-900 text-sm hover:text-blue-600 transition-colors cursor-pointer block text-left"
+                            title="Click to view & print invoice"
+                          >
+                            {inv.invoice_number}
+                          </button>
+                          <span className="text-[11px] text-slate-400 font-normal block mt-0.5">
+                            Created on: {new Date(inv.createdAt).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}
+                          </span>
                         </td>
 
                         {/* Patient */}
-                        <td className="py-3.5 px-4">
-                          <span className="font-bold text-slate-900 block">{inv.patient_id?.name || 'Patient'}</span>
-                          <span className="text-[10px] text-slate-400 font-mono">{inv.patient_id?.telephone || inv.patient_id?.patient_number}</span>
+                        <td className="py-3.5 px-5 align-middle whitespace-nowrap">
+                          <span className="font-semibold text-slate-900 text-sm block leading-tight">
+                            {inv.patient_id?.name || 'Walk-in Patient'}
+                          </span>
+                          <span className="inline-flex items-center gap-1 text-[11px] text-slate-400 font-mono mt-0.5">
+                            <UserCircle2 className="w-3 h-3 text-slate-400 shrink-0" />
+                            {inv.patient_id?.telephone || inv.patient_id?.patient_number || '—'}
+                          </span>
                         </td>
 
                         {/* Doctor */}
-                        <td className="py-3.5 px-4 text-slate-800 font-bold">
-                          {inv.doctor_id?.full_name ? `Dr. ${inv.doctor_id.full_name}` : 'Dr. System Administrator'}
+                        <td className="py-3.5 px-5 align-middle whitespace-nowrap">
+                          <span className="text-sm text-slate-700 font-medium">
+                            {formatDoctorName(inv.doctor_id)}
+                          </span>
                         </td>
 
-                        {/* Total */}
-                        <td className="py-3.5 px-4 text-right font-mono font-black text-slate-900 text-xs">
-                          ${Number(inv.total_amount || 0).toFixed(2)}
+                        {/* Total Amount */}
+                        <td className="py-3.5 px-5 text-right align-middle whitespace-nowrap font-semibold text-slate-900 text-sm">
+                          ${totalVal.toFixed(2)}
                         </td>
 
                         {/* Discount */}
-                        <td className="py-3.5 px-4 text-right font-mono text-amber-600 font-bold">
-                          {Number(inv.discount || 0) > 0 ? `-$${Number(inv.discount).toFixed(2)}` : '—'}
+                        <td className="py-3.5 px-5 text-right align-middle whitespace-nowrap text-sm">
+                          {discountVal > 0 ? (
+                            <span className="font-semibold text-amber-500">-${discountVal.toFixed(2)}</span>
+                          ) : (
+                            <span className="text-slate-300 font-medium">—</span>
+                          )}
                         </td>
 
                         {/* Paid Amount */}
-                        <td className="py-3.5 px-4 text-right font-mono font-black text-emerald-600 text-xs">
-                          ${Number(inv.paid_amount || 0).toFixed(2)}
+                        <td className="py-3.5 px-5 text-right align-middle whitespace-nowrap text-sm">
+                          {paidVal > 0 ? (
+                            <span className="font-semibold text-emerald-600">${paidVal.toFixed(2)}</span>
+                          ) : (
+                            <span className="text-slate-300 font-medium">—</span>
+                          )}
                         </td>
 
-                        {/* Balance */}
-                        <td className="py-3.5 px-4 text-right font-mono font-black text-rose-600 text-xs">
-                          ${balance.toFixed(2)}
+                        {/* Due Amount / Balance */}
+                        <td className="py-3.5 px-5 text-right align-middle whitespace-nowrap text-sm">
+                          {balance > 0 ? (
+                            <span className="font-semibold text-rose-500">${balance.toFixed(2)}</span>
+                          ) : (
+                            <span className="font-semibold text-emerald-600">$0.00</span>
+                          )}
                         </td>
 
-                        {/* Status Badge */}
-                        <td className="py-3.5 px-4 text-center">
-                          <StatusBadge status={inv.status} />
+                        {/* Status (Soft Pastel Pill Design) */}
+                        <td className="py-3.5 px-5 text-center align-middle whitespace-nowrap">
+                          {inv.status === 'Paid' || balance <= 0 ? (
+                            <span className="inline-flex items-center justify-center px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/80">
+                              Paid
+                            </span>
+                          ) : inv.status === 'Partially Paid' ? (
+                            <span className="inline-flex items-center justify-center px-3 py-1 rounded-full text-xs font-semibold bg-orange-50 text-orange-600 border border-orange-200/80">
+                              Due
+                            </span>
+                          ) : inv.status === 'Overdue' ? (
+                            <span className="inline-flex items-center justify-center px-3 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-600 border border-rose-200/80">
+                              Overdue
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center justify-center px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200/80">
+                              {inv.status || 'Due'}
+                            </span>
+                          )}
                         </td>
 
-                        {/* Actions */}
-                        <td className="py-3.5 px-4 text-right">
-                          <div className="flex items-center justify-end gap-1.5">
+                        {/* Actions (Direct Clickable Action Buttons — 100% Responsive & Working) */}
+                        <td className="py-3.5 px-5 text-right align-middle whitespace-nowrap">
+                          <div className="flex items-center justify-end gap-1.5 whitespace-nowrap">
                             
-                            {/* View & Print Bill */}
+                            {/* View Bill */}
                             <button
+                              type="button"
                               onClick={() => handleOpenInvoiceDetail(inv)}
-                              title="View & Print Invoice"
-                              className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg text-[11px] transition cursor-pointer flex items-center gap-1"
+                              title="View & Print Bill"
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-lg text-xs transition cursor-pointer"
                             >
-                              <Eye className="w-3 h-3" />
+                              <Eye className="w-3.5 h-3.5 text-slate-500" />
                               <span>View Bill</span>
                             </button>
 
-                            {/* Collect / Pay Button */}
+                            {/* Quick Print Invoice */}
+                            <button
+                              type="button"
+                              onClick={() => handlePrintInvoice(inv)}
+                              title="Print Invoice Slip"
+                              className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition cursor-pointer"
+                            >
+                              <Printer className="w-3.5 h-3.5" />
+                            </button>
+
+                            {/* Collect / Pay */}
                             {!isFullyPaid && isCashier && (
                               <button
+                                type="button"
                                 onClick={() => handleOpenPayment(inv)}
                                 title="Collect Payment"
-                                className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-[11px] transition cursor-pointer flex items-center gap-1"
+                                className="inline-flex items-center gap-1 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-semibold rounded-lg text-xs transition cursor-pointer shadow-xs"
                               >
-                                <DollarSign className="w-3 h-3" />
+                                <DollarSign className="w-3.5 h-3.5" />
                                 <span>Pay</span>
                               </button>
                             )}
 
-                            {/* Edit Invoice */}
+                            {/* Edit */}
                             {isAdmin && (
                               <button
+                                type="button"
                                 onClick={() => handleOpenEdit(inv)}
                                 title="Edit Invoice"
-                                className="p-1 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-md transition cursor-pointer"
+                                className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition cursor-pointer"
                               >
                                 <Edit3 className="w-3.5 h-3.5" />
                               </button>
@@ -524,36 +904,40 @@ const BillingManager = () => {
 
                             {/* Token */}
                             <button
+                              type="button"
                               onClick={() => handleOpenToken(inv)}
                               title="Print Token"
-                              className="p-1 text-slate-400 hover:text-purple-600 hover:bg-purple-50 rounded-md transition cursor-pointer"
+                              className="p-1.5 text-slate-400 hover:text-purple-600 hover:bg-purple-50 rounded-lg transition cursor-pointer"
                             >
                               <Ticket className="w-3.5 h-3.5" />
                             </button>
 
-                            {/* Delete Invoice */}
+                            {/* Delete */}
                             {isAdmin && (
                               deleteConfirmId === inv._id ? (
-                                <div className="inline-flex items-center gap-1 bg-rose-50 border border-rose-200 rounded-lg px-1.5 py-0.5">
-                                  <span className="text-[9px] font-bold text-rose-700">Del?</span>
+                                <div className="inline-flex items-center gap-1 bg-rose-50 border border-rose-200 rounded-lg px-2 py-0.5">
+                                  <span className="text-[10px] font-bold text-rose-700">Delete?</span>
                                   <button
+                                    type="button"
                                     onClick={() => handleDeleteInvoice(inv._id)}
-                                    className="px-1.5 py-0.5 bg-rose-600 text-white rounded font-bold text-[9px]"
+                                    className="px-1.5 py-0.5 bg-rose-600 text-white rounded font-bold text-[10px] hover:bg-rose-700 cursor-pointer"
                                   >
                                     Yes
                                   </button>
                                   <button
+                                    type="button"
                                     onClick={() => setDeleteConfirmId(null)}
-                                    className="px-1.5 py-0.5 bg-slate-200 text-slate-700 rounded font-bold text-[9px]"
+                                    className="px-1.5 py-0.5 bg-slate-200 text-slate-700 rounded font-bold text-[10px] hover:bg-slate-300 cursor-pointer"
                                   >
                                     No
                                   </button>
                                 </div>
                               ) : (
                                 <button
+                                  type="button"
                                   onClick={() => setDeleteConfirmId(inv._id)}
                                   title="Delete Invoice"
-                                  className="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-md transition cursor-pointer"
+                                  className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition cursor-pointer"
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
                                 </button>
@@ -567,11 +951,34 @@ const BillingManager = () => {
                     );
                   })}
                 </tbody>
+                {/* Totals Footer Row */}
+                <tfoot className="border-t-2 border-slate-200 bg-slate-50/80">
+                  <tr>
+                    <td colSpan={3} className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                      {filteredInvoices.length} {filteredInvoices.length === 1 ? 'record' : 'records'} total
+                    </td>
+                    <td className="py-3 px-5 text-right text-sm font-bold text-slate-900 whitespace-nowrap">
+                      ${filteredInvoices.reduce((acc, i) => acc + (Number(i.total_amount) || 0), 0).toFixed(2)}
+                    </td>
+                    <td className="py-3 px-5 text-right text-sm font-semibold text-amber-500 whitespace-nowrap">
+                      {filteredInvoices.reduce((acc, i) => acc + (Number(i.discount) || 0), 0) > 0
+                        ? `-$${filteredInvoices.reduce((acc, i) => acc + (Number(i.discount) || 0), 0).toFixed(2)}`
+                        : '—'}
+                    </td>
+                    <td className="py-3 px-5 text-right text-sm font-semibold text-emerald-600 whitespace-nowrap">
+                      ${filteredInvoices.reduce((acc, i) => acc + (Number(i.paid_amount) || 0), 0).toFixed(2)}
+                    </td>
+                    <td className="py-3 px-5 text-right text-sm font-semibold text-rose-500 whitespace-nowrap">
+                      ${filteredInvoices.reduce((acc, i) => acc + (Number(i.balance) || 0), 0).toFixed(2)}
+                    </td>
+                    <td colSpan={2} />
+                  </tr>
+                </tfoot>
               </table>
             </div>
 
             {/* Tablet & Mobile Responsive Cards View */}
-            <div className="lg:hidden grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div className="md:hidden grid grid-cols-1 sm:grid-cols-2 gap-3 p-4">
               {filteredInvoices.map((inv) => {
                 const balance = Number(inv.balance || 0);
                 const isFullyPaid = inv.status === 'Paid' || balance <= 0;
@@ -579,18 +986,23 @@ const BillingManager = () => {
                 return (
                   <div
                     key={inv._id}
-                    className="p-4 bg-slate-50/70 border border-slate-200/80 rounded-2xl space-y-3"
+                    className="p-4 bg-white border border-slate-200/90 rounded-2xl shadow-2xs space-y-3"
                   >
                     <div className="flex justify-between items-start">
                       <div>
-                        <span className="font-mono font-black text-blue-600 text-xs">{inv.invoice_number}</span>
-                        <h4 className="font-bold text-slate-900 text-sm">{inv.patient_id?.name || 'Patient'}</h4>
-                        <p className="text-[10px] text-slate-400 font-mono">{inv.patient_id?.telephone || inv.patient_id?.patient_number}</p>
+                        <button
+                          onClick={() => handleOpenInvoiceDetail(inv)}
+                          className="font-mono font-black text-blue-600 text-xs hover:underline cursor-pointer"
+                        >
+                          {inv.invoice_number}
+                        </button>
+                        <h4 className="font-bold text-slate-900 text-sm mt-0.5">{inv.patient_id?.name || 'Walk-in Patient'}</h4>
+                        <p className="text-[10px] text-slate-400 font-mono">{inv.patient_id?.telephone || inv.patient_id?.patient_number || '—'}</p>
                       </div>
                       <StatusBadge status={inv.status} />
                     </div>
 
-                    <div className="grid grid-cols-3 gap-2 bg-white p-2.5 rounded-xl border border-slate-100 text-center font-mono">
+                    <div className="grid grid-cols-3 gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-100 text-center font-mono">
                       <div>
                         <span className="text-[9px] text-slate-400 uppercase font-sans font-bold block">Total</span>
                         <span className="text-xs font-bold text-slate-800">${Number(inv.total_amount || 0).toFixed(2)}</span>
@@ -605,28 +1017,66 @@ const BillingManager = () => {
                       </div>
                     </div>
 
-                    <div className="flex justify-between items-center text-[10px] text-slate-500">
-                      <span>Doctor: <strong>{inv.doctor_id?.full_name ? `Dr. ${inv.doctor_id.full_name}` : 'Doctor'}</strong></span>
-                      <span className="font-mono">{new Date(inv.createdAt).toLocaleDateString()}</span>
+                    <div className="flex justify-between items-center text-[11px] text-slate-500">
+                      <span>Doctor: <strong className="text-slate-800">{formatDoctorName(inv.doctor_id)}</strong></span>
+                      <span className="font-mono text-[10px] text-slate-400">{new Date(inv.createdAt).toLocaleDateString()}</span>
                     </div>
 
                     {/* Card Actions */}
-                    <div className="flex items-center justify-end gap-1.5 pt-2 border-t border-slate-200/60">
-                      <button
-                        onClick={() => handleOpenInvoiceDetail(inv)}
-                        className="px-3 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold rounded-lg text-xs"
-                      >
-                        View Bill
-                      </button>
-
-                      {!isFullyPaid && isCashier && (
+                    <div className="flex items-center justify-between gap-1.5 pt-2.5 border-t border-slate-100">
+                      <div className="flex items-center gap-1">
+                        {isAdmin && (
+                          <button
+                            onClick={() => handleOpenEdit(inv)}
+                            title="Edit Invoice"
+                            className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition cursor-pointer"
+                          >
+                            <Edit3 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
                         <button
-                          onClick={() => handleOpenPayment(inv)}
-                          className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-xs"
+                          type="button"
+                          onClick={() => handlePrintInvoice(inv)}
+                          title="Print Invoice Slip"
+                          className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition cursor-pointer"
                         >
-                          Collect Payment
+                          <Printer className="w-3.5 h-3.5" />
                         </button>
-                      )}
+                        <button
+                          onClick={() => handleOpenToken(inv)}
+                          title="Print Token"
+                          className="p-1.5 text-slate-400 hover:text-purple-600 hover:bg-purple-50 rounded-lg transition cursor-pointer"
+                        >
+                          <Ticket className="w-3.5 h-3.5" />
+                        </button>
+                        {isAdmin && (
+                          <button
+                            onClick={() => handleDeleteInvoice(inv._id)}
+                            title="Delete Invoice"
+                            className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          onClick={() => handleOpenInvoiceDetail(inv)}
+                          className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg text-xs transition cursor-pointer"
+                        >
+                          View Bill
+                        </button>
+
+                        {!isFullyPaid && isCashier && (
+                          <button
+                            onClick={() => handleOpenPayment(inv)}
+                            className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-xs transition cursor-pointer shadow-xs"
+                          >
+                            Pay
+                          </button>
+                        )}
+                      </div>
                     </div>
                   </div>
                 );
@@ -667,56 +1117,58 @@ const BillingManager = () => {
             <div className="text-right">
               <span>Invoice #: <strong className="text-blue-700">{selectedInvoice?.invoice_number}</strong></span>
               <span className="block text-slate-500">Date: {new Date(selectedInvoice?.createdAt).toLocaleDateString()}</span>
-              <span className="block text-slate-500">Doctor: {selectedInvoice?.doctor_id?.full_name ? `Dr. ${selectedInvoice.doctor_id.full_name}` : 'Doctor'}</span>
+              <span className="block text-slate-500">Doctor: {formatDoctorName(selectedInvoice?.doctor_id)}</span>
             </div>
           </div>
 
           {/* Items Table */}
-          <div className="dental-table-container">
-            <table className="dental-table">
-              <thead>
-                <tr>
-                  <th className="py-2.5 px-3">Item Description</th>
-                  <th className="py-2.5 px-3 text-center">Category</th>
-                  <th className="py-2.5 px-3 text-center">Qty</th>
-                  <th className="py-2.5 px-3 text-right">Unit Price</th>
-                  <th className="py-2.5 px-3 text-right">Total ($)</th>
-                  <th className="py-2.5 px-3 text-center">Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {(selectedInvoice?.items || []).map((it, idx) => (
-                  <tr key={idx} className="hover:bg-slate-50/50">
-                    <td className="py-2.5 px-3 font-bold text-slate-800">{it.description || it.item_type}</td>
-                    <td className="py-2.5 px-3 text-center">
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                        it.item_type === 'Pharmacy'
-                          ? 'bg-purple-100 text-purple-800'
-                          : it.item_type === 'Treatment'
-                          ? 'bg-blue-100 text-blue-800'
-                          : it.item_type === 'LabTest'
-                          ? 'bg-amber-100 text-amber-800'
-                          : 'bg-slate-100 text-slate-700'
-                      }`}>
-                        {it.item_type}
-                      </span>
-                    </td>
-                    <td className="py-2.5 px-3 text-center font-mono">{it.quantity || 1}</td>
-                    <td className="py-2.5 px-3 text-right font-mono">${Number(it.unit_price || 0).toFixed(2)}</td>
-                    <td className="py-2.5 px-3 text-right font-mono font-bold text-slate-900">${Number(it.total_price || 0).toFixed(2)}</td>
-                    <td className="py-2.5 px-3 text-center">
-                      <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold ${
-                        it.paid_status === 'Paid'
-                          ? 'bg-emerald-100 text-emerald-800'
-                          : 'bg-amber-100 text-amber-800'
-                      }`}>
-                        {it.paid_status === 'Paid' ? 'Paid' : 'Billed'}
-                      </span>
-                    </td>
+          <div className="border border-slate-200 rounded-none overflow-hidden bg-white shadow-2xs">
+            <div className="w-full overflow-x-auto">
+              <table className="w-full text-xs text-left border-collapse table-auto">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50/75 select-none">
+                    <th className="py-2.5 px-4 text-xs font-semibold text-slate-500 whitespace-nowrap">Item Description</th>
+                    <th className="py-2.5 px-4 text-xs font-semibold text-slate-500 text-center whitespace-nowrap">Category</th>
+                    <th className="py-2.5 px-4 text-xs font-semibold text-slate-500 text-center whitespace-nowrap">Qty</th>
+                    <th className="py-2.5 px-4 text-xs font-semibold text-slate-500 text-right whitespace-nowrap">Unit Price</th>
+                    <th className="py-2.5 px-4 text-xs font-semibold text-slate-500 text-right whitespace-nowrap">Total ($)</th>
+                    <th className="py-2.5 px-4 text-xs font-semibold text-slate-500 text-center whitespace-nowrap">Status</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {(selectedInvoice?.items || []).map((it, idx) => (
+                    <tr key={idx} className="border-b border-slate-100 hover:bg-slate-50/75 transition-colors group bg-white">
+                      <td className="py-2.5 px-4 font-bold text-slate-800">{it.description || it.item_type}</td>
+                      <td className="py-2.5 px-4 text-center">
+                        <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                          it.item_type === 'Pharmacy'
+                            ? 'bg-purple-100 text-purple-800'
+                            : it.item_type === 'Treatment'
+                            ? 'bg-blue-100 text-blue-800'
+                            : it.item_type === 'LabTest'
+                            ? 'bg-amber-100 text-amber-800'
+                            : 'bg-slate-100 text-slate-700'
+                        }`}>
+                          {it.item_type}
+                        </span>
+                      </td>
+                      <td className="py-2.5 px-4 text-center font-mono">{it.quantity || 1}</td>
+                      <td className="py-2.5 px-4 text-right font-mono">${Number(it.unit_price || 0).toFixed(2)}</td>
+                      <td className="py-2.5 px-4 text-right font-mono font-bold text-slate-900">${Number(it.total_price || 0).toFixed(2)}</td>
+                      <td className="py-2.5 px-4 text-center">
+                        <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold ${
+                          it.paid_status === 'Paid'
+                            ? 'bg-emerald-100 text-emerald-800'
+                            : 'bg-amber-100 text-amber-800'
+                        }`}>
+                          {it.paid_status === 'Paid' ? 'Paid' : 'Billed'}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
 
           {/* Totals Section */}
@@ -747,14 +1199,29 @@ const BillingManager = () => {
 
           <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
             <button
+              type="button"
               onClick={() => setIsInvoiceDetailOpen(false)}
-              className="px-4 py-2 bg-slate-100 rounded-xl font-bold text-xs"
+              className="px-4 py-2 bg-slate-100 hover:bg-slate-200 rounded-xl font-bold text-xs cursor-pointer"
             >
               Close
             </button>
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => {
+                  setIsInvoiceDetailOpen(false);
+                  handleOpenEdit(selectedInvoice);
+                }}
+                className="px-4 py-2 bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-700 rounded-xl font-bold text-xs flex items-center gap-1.5 cursor-pointer transition"
+              >
+                <Edit3 className="w-3.5 h-3.5" />
+                <span>Edit Invoice</span>
+              </button>
+            )}
             <button
-              onClick={() => window.print()}
-              className="px-5 py-2 bg-blue-600 text-white rounded-xl font-bold text-xs shadow flex items-center gap-1.5 cursor-pointer"
+              type="button"
+              onClick={() => handlePrintInvoice(selectedInvoice)}
+              className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold text-xs shadow flex items-center gap-1.5 cursor-pointer transition"
             >
               <Printer className="w-3.5 h-3.5" />
               <span>Print Invoice</span>
@@ -860,6 +1327,168 @@ const BillingManager = () => {
         onClose={() => setIsTokenModalOpen(false)}
         invoice={selectedInvoice}
       />
+
+      {/* ========================================================================= */}
+      {/* MODAL 4: EDIT INVOICE & LINE ITEMS (FOR ADMIN)                           */}
+      {/* ========================================================================= */}
+      <Modal
+        isOpen={isEditModalOpen}
+        onClose={() => setIsEditModalOpen(false)}
+        icon={Edit3}
+        title={`Edit Invoice: ${selectedInvoice?.invoice_number || ''}`}
+        subtitle="Modify line items, quantities, unit prices, and approved discounts."
+        maxWidth="max-w-2xl"
+      >
+        <form onSubmit={handleSaveEditInvoice} className="space-y-4 text-xs">
+          {/* Header Summary */}
+          <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl flex justify-between items-center text-xs">
+            <div>
+              <span className="text-slate-400 font-medium block">Patient</span>
+              <strong className="text-slate-900 text-sm">{selectedInvoice?.patient_id?.name || 'Walk-in Patient'}</strong>
+            </div>
+            <div className="text-right">
+              <span className="text-slate-400 font-medium block">Invoice Date</span>
+              <span className="font-mono text-slate-700">{new Date(selectedInvoice?.createdAt).toLocaleDateString()}</span>
+            </div>
+          </div>
+
+          {/* Line Items Editor */}
+          <div className="space-y-2">
+            <div className="flex justify-between items-center">
+              <span className="font-bold text-slate-700 uppercase tracking-wider text-[11px]">Invoice Line Items</span>
+              <button
+                type="button"
+                onClick={handleAddEditItem}
+                className="px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold rounded-lg text-xs inline-flex items-center gap-1 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add Item</span>
+              </button>
+            </div>
+
+            <div className="border border-slate-200 rounded-xl overflow-hidden divide-y divide-slate-100">
+              <div className="bg-slate-50 px-3 py-2 grid grid-cols-12 gap-2 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                <span className="col-span-3">Category</span>
+                <span className="col-span-4">Description</span>
+                <span className="col-span-2 text-center">Qty</span>
+                <span className="col-span-2 text-right">Unit ($)</span>
+                <span className="col-span-1 text-center">Del</span>
+              </div>
+
+              {editItems.map((item, idx) => (
+                <div key={idx} className="p-2.5 grid grid-cols-12 gap-2 items-center bg-white hover:bg-slate-50/50">
+                  <div className="col-span-3">
+                    <select
+                      value={item.item_type || 'Treatment'}
+                      onChange={(e) => handleUpdateEditItem(idx, 'item_type', e.target.value)}
+                      className="w-full p-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-700"
+                    >
+                      <option value="Treatment">Treatment</option>
+                      <option value="Pharmacy">Pharmacy</option>
+                      <option value="LabTest">LabTest</option>
+                      <option value="Consultation">Consultation</option>
+                      <option value="Other">Other</option>
+                    </select>
+                  </div>
+                  <div className="col-span-4">
+                    <input
+                      type="text"
+                      placeholder="Item description..."
+                      value={item.description || ''}
+                      onChange={(e) => handleUpdateEditItem(idx, 'description', e.target.value)}
+                      className="w-full p-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800"
+                    />
+                  </div>
+                  <div className="col-span-2">
+                    <input
+                      type="number"
+                      min="1"
+                      step="1"
+                      value={item.quantity || 1}
+                      onChange={(e) => handleUpdateEditItem(idx, 'quantity', e.target.value)}
+                      className="w-full p-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-center font-mono"
+                    />
+                  </div>
+                  <div className="col-span-2">
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={item.unit_price || 0}
+                      onChange={(e) => handleUpdateEditItem(idx, 'unit_price', e.target.value)}
+                      className="w-full p-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-right font-mono font-semibold"
+                    />
+                  </div>
+                  <div className="col-span-1 text-center">
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveEditItem(idx)}
+                      disabled={editItems.length <= 1}
+                      className="p-1 text-slate-400 hover:text-rose-600 disabled:opacity-30 cursor-pointer"
+                      title="Remove Item"
+                    >
+                      <Trash2 className="w-3.5 h-3.5 mx-auto" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Discount Input & Live Calculation */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+            <div>
+              <label className="block font-bold text-slate-700 mb-1 text-[11px] uppercase tracking-wider">
+                Approved Discount ($)
+              </label>
+              <div className="relative">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-bold">$</span>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={editDiscount}
+                  onChange={(e) => setEditDiscount(e.target.value)}
+                  className="w-full pl-7 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono text-sm font-bold text-amber-600"
+                />
+              </div>
+            </div>
+
+            <div className="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-1 font-mono text-xs text-right">
+              <div className="flex justify-between text-slate-500">
+                <span>Subtotal:</span>
+                <span>${editItems.reduce((s, it) => s + (Number(it.total_price) || 0), 0).toFixed(2)}</span>
+              </div>
+              <div className="flex justify-between text-amber-600">
+                <span>Discount:</span>
+                <span>-${(Number(editDiscount) || 0).toFixed(2)}</span>
+              </div>
+              <div className="flex justify-between font-bold text-slate-900 border-t border-slate-200 pt-1 text-sm">
+                <span>New Total:</span>
+                <span>${Math.max(0, editItems.reduce((s, it) => s + (Number(it.total_price) || 0), 0) - (Number(editDiscount) || 0)).toFixed(2)}</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Form Actions */}
+          <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
+            <button
+              type="button"
+              onClick={() => setIsEditModalOpen(false)}
+              className="px-4 py-2 bg-slate-100 hover:bg-slate-200 rounded-xl font-bold text-xs cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-xs shadow-md transition cursor-pointer disabled:opacity-50"
+            >
+              {submitting ? 'Saving Changes...' : 'Save & Recalculate Invoice'}
+            </button>
+          </div>
+        </form>
+      </Modal>
 
     </div>
   );

@@ -140,70 +140,116 @@ html.dark ::-webkit-scrollbar-thumb:hover {
 }
 
 /* ========================================================================= */
-/* Modern Blue & White Responsive Table System (Reference Design)            */
+/* Modern Blue & White Clean Table System (Reference Design)                 */
 /* ========================================================================= */
 
 .dental-table-container {
   width: 100%;
+  max-width: 100%;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
   background-color: #ffffff;
-  border-radius: 1rem;
+  border-radius: 0 !important;
   border: 1px solid #e2e8f0;
-  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
+  box-shadow: none;
+  display: block;
 }
 
 .dental-table {
   width: 100%;
+  max-width: none;
   text-align: left;
   border-collapse: collapse;
   font-size: 0.8125rem;
-  min-width: 660px;
+  min-width: 860px;
+  table-layout: auto !important;
 }
 
 .dental-table thead tr {
-  background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%) !important;
-  color: #ffffff !important;
+  background: #f8fafc !important;
+  color: #64748b !important;
+  border-bottom: 1px solid #e2e8f0 !important;
 }
 
 .dental-table thead th {
-  padding: 0.875rem 1rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  font-size: 0.7rem;
-  color: #ffffff !important;
-  border-bottom: 2px solid #1e40af;
+  padding: 0.75rem 1.25rem;
+  font-weight: 600;
+  font-size: 0.75rem;
+  color: #64748b !important;
+  border-bottom: 1px solid #e2e8f0;
   white-space: nowrap;
+  letter-spacing: normal;
+  text-transform: none;
 }
 
 .dental-table tbody tr {
   border-bottom: 1px solid #f1f5f9;
-  transition: all 0.15s ease-in-out;
+  background-color: #ffffff !important;
+  transition: background-color 0.1s ease-in-out;
 }
 
 .dental-table tbody tr:nth-child(even) {
-  background-color: #f8fafc;
+  background-color: #ffffff !important;
 }
 
 .dental-table tbody tr:hover {
-  background-color: #eff6ff !important;
+  background-color: #f8fafc !important;
 }
 
 .dental-table tbody td {
-  padding: 0.875rem 1rem;
-  color: #1e293b;
+  padding: 0.875rem 1.25rem;
+  color: #0f172a;
   vertical-align: middle;
+  font-size: 0.8125rem;
 }
 
 .dental-table tfoot tr {
-  background-color: #f1f5f9;
-  border-top: 2px solid #cbd5e1;
-  font-weight: 800;
+  background-color: #f8fafc;
+  border-top: 2px solid #e2e8f0;
+  font-weight: 700;
 }
 
 .dental-table tfoot td {
-  padding: 0.875rem 1rem;
+  padding: 0.875rem 1.25rem;
   font-size: 0.8125rem;
   color: #0f172a;
+}
+
+@media (max-width: 1280px) {
+  .dental-table {
+    min-width: 800px;
+  }
+}
+
+@media (max-width: 1024px) {
+  .dental-table {
+    min-width: 740px;
+  }
+
+  .dental-table thead th,
+  .dental-table tbody td,
+  .dental-table tfoot td {
+    padding-left: 0.875rem;
+    padding-right: 0.875rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .dental-table {
+    min-width: 660px;
+  }
+
+  .dental-table thead th,
+  .dental-table tbody td,
+  .dental-table tfoot td {
+    padding-top: 0.65rem;
+    padding-bottom: 0.65rem;
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+
+  .dental-table thead th {
+    font-size: 0.7rem;
+    letter-spacing: normal;
+  }
 }

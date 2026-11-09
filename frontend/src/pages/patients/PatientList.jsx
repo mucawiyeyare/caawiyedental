@@ -31,7 +31,8 @@ import {
   Droplet,
   ShieldAlert,
   HeartPulse,
-  Sparkles
+  Sparkles,
+  ArrowUpDown
 } from 'lucide-react';
 
 const BLOOD_GROUPS = [
@@ -384,37 +385,43 @@ const PatientList = () => {
             </button>
           </div>
 
-          {/* Search Bar */}
-          <div className="bg-white p-3.5 rounded-2xl border border-slate-100 shadow-xs flex items-center gap-3">
-            <Search className="w-4 h-4 text-slate-400 shrink-0" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
-              placeholder="Search by Patient Name, Telephone, or Patient ID (e.g. PAT-1001)..."
-              className="w-full text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none"
-            />
-            {search && (
-              <button
-                onClick={() => setSearch('')}
-                className="text-xs font-bold text-slate-400 hover:text-slate-600 cursor-pointer"
-              >
-                Clear
-              </button>
-            )}
-          </div>
+          {/* Patients Data Container (Flat sides, clean modern ledger design) */}
+          <div className="bg-white border-y sm:border border-slate-200 rounded-none shadow-2xs">
+            {/* Search Toolbar */}
+            <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3 no-print px-4 sm:px-5 pt-4 sm:pt-5 pb-4 sm:pb-5">
+              <div className="relative flex-1">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => {
+                    setSearch(e.target.value);
+                    setPage(1);
+                  }}
+                  placeholder="Search by Patient Name, Telephone, or Patient ID (e.g. PAT-1001)..."
+                  className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition"
+                />
+                {search && (
+                  <button
+                    onClick={() => setSearch('')}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400 hover:text-slate-600 cursor-pointer"
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
+              <div className="hidden sm:flex items-center px-3.5 py-2 bg-slate-50 rounded-xl border border-slate-200 text-slate-600 font-mono text-xs whitespace-nowrap">
+                <span className="font-bold text-blue-600 mr-1.5">{total}</span> Patients
+              </div>
+            </div>
 
-          {/* Patients Table */}
-          <div className="bg-white rounded-2xl border border-slate-100 shadow-xs overflow-hidden">
+            {/* Patients Table */}
             {loading ? (
-              <div className="flex items-center justify-center h-40">
+              <div className="flex items-center justify-center h-44">
                 <div className="w-7 h-7 border-3 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
               </div>
             ) : patients.length === 0 ? (
-              <div className="text-center py-12 space-y-2">
+              <div className="text-center py-12 space-y-2 m-4 bg-slate-50 rounded-xl border border-dashed border-slate-200">
                 <div className="w-10 h-10 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
                   <Users className="w-5 h-5" />
                 </div>
@@ -424,16 +431,38 @@ const PatientList = () => {
                 </p>
               </div>
             ) : (
-              <div className="dental-table-container">
-                <table className="dental-table">
+              <div className="w-full overflow-x-auto border-t border-slate-200">
+                <table className="w-full min-w-[980px] text-left border-collapse table-auto">
                   <thead>
-                    <tr>
-                      <th className="py-3 px-5">Patient ID</th>
-                      <th className="py-3 px-4">Full Name</th>
-                      <th className="py-3 px-4">Telephone</th>
-                      <th className="py-3 px-4">Age / Gender</th>
-                      <th className="py-3 px-4">Medical Alert</th>
-                      <th className="py-3 px-5 text-right">Actions</th>
+                    <tr className="border-b border-slate-200 bg-slate-50/75 select-none">
+                      <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap w-[150px]">
+                        <span className="inline-flex items-center gap-1.5">
+                          Patient ID <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                        </span>
+                      </th>
+                      <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                        <span className="inline-flex items-center gap-1.5">
+                          Full Name <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                        </span>
+                      </th>
+                      <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                        <span className="inline-flex items-center gap-1.5">
+                          Telephone <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                        </span>
+                      </th>
+                      <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                        <span className="inline-flex items-center gap-1.5">
+                          Age / Gender <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                        </span>
+                      </th>
+                      <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                        <span className="inline-flex items-center gap-1.5">
+                          Medical Alert <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                        </span>
+                      </th>
+                      <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap text-right">
+                        Actions
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
@@ -443,31 +472,31 @@ const PatientList = () => {
                       const hasBleeding = p.medical_info?.bleeding_disorder;
 
                       return (
-                        <tr key={p._id} className="hover:bg-slate-50/80 transition">
-                          <td className="py-3 px-5 font-mono font-bold text-blue-600">
+                        <tr key={p._id} className="border-b border-slate-100 hover:bg-slate-50/75 transition-colors group bg-white">
+                          <td className="py-3.5 px-5 font-mono font-bold text-blue-600 text-xs whitespace-nowrap">
                             {p.patient_number}
                           </td>
-                          <td className="py-3 px-4">
-                            <span className="font-bold text-slate-900 block">{p.name}</span>
+                          <td className="py-3.5 px-5">
+                            <span className="font-bold text-slate-900 block text-xs">{p.name}</span>
                             <span className="text-[11px] text-slate-400 truncate max-w-xs block">
                               {p.address || 'No address'}
                             </span>
                           </td>
-                          <td className="py-3 px-4 text-slate-700">{p.telephone}</td>
-                          <td className="py-3 px-4 text-slate-700">
+                          <td className="py-3.5 px-5 text-slate-700 font-mono text-xs">{p.telephone}</td>
+                          <td className="py-3.5 px-5 text-slate-700 text-xs">
                             {p.age} yrs • <span className="text-slate-500">{p.gender}</span>
                           </td>
-                          <td className="py-3 px-4">
+                          <td className="py-3.5 px-5">
                             {hasAllergies || isPregnant || hasBleeding ? (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">
                                 <AlertCircle className="w-3 h-3" />
                                 {hasAllergies ? 'Allergy' : isPregnant ? 'Pregnant' : 'Bleeding'}
                               </span>
                             ) : (
-                              <span className="text-[11px] text-slate-400">None</span>
+                              <span className="text-xs text-slate-400">—</span>
                             )}
                           </td>
-                          <td className="py-3 px-5 text-right">
+                          <td className="py-3.5 px-5 text-right whitespace-nowrap">
                             {deleteConfirmId === p._id ? (
                               /* ── Inline delete confirmation ── */
                               <div className="inline-flex items-center gap-1.5 bg-rose-50 border border-rose-200 rounded-xl px-3 py-1.5">
@@ -485,20 +514,20 @@ const PatientList = () => {
                               <div className="flex items-center justify-end gap-1.5">
                                 <button
                                   onClick={() => openNewVisit(p)}
-                                  className="px-2.5 py-1 bg-blue-50 hover:bg-blue-600 hover:text-white font-bold text-blue-600 rounded-lg transition text-xs shadow-2xs cursor-pointer"
+                                  className="px-2.5 py-1 bg-blue-50 hover:bg-blue-600 hover:text-white font-semibold text-blue-600 rounded-md transition text-xs shadow-2xs cursor-pointer"
                                 >
                                   + New Visit
                                 </button>
                                 <button
                                   onClick={() => navigate(`/patients/${p._id}`)}
-                                  className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 font-bold text-slate-700 rounded-lg transition text-xs cursor-pointer"
+                                  className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 font-semibold text-slate-700 rounded-md transition text-xs cursor-pointer"
                                 >
                                   Profile
                                 </button>
                                 <button
                                   onClick={() => openEdit(p)}
                                   title="Edit Patient"
-                                  className="p-1.5 bg-amber-50 hover:bg-amber-500 hover:text-white text-amber-600 rounded-lg transition cursor-pointer"
+                                  className="p-1.5 bg-amber-50 hover:bg-amber-500 hover:text-white text-amber-600 rounded-md transition cursor-pointer"
                                 >
                                   <Edit2 className="w-3.5 h-3.5" />
                                 </button>
@@ -506,7 +535,7 @@ const PatientList = () => {
                                   <button
                                     onClick={() => setDeleteConfirmId(p._id)}
                                     title="Delete Patient (Admin Only)"
-                                    className="p-1.5 bg-rose-50 hover:bg-rose-500 hover:text-white text-rose-500 rounded-lg transition cursor-pointer"
+                                    className="p-1.5 bg-rose-50 hover:bg-rose-500 hover:text-white text-rose-500 rounded-md transition cursor-pointer"
                                   >
                                     <Trash2 className="w-3.5 h-3.5" />
                                   </button>

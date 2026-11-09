@@ -13,7 +13,7 @@ import StatusBadge from '../../components/ui/StatusBadge.jsx';
 import Modal from '../../components/ui/Modal.jsx';
 import SearchableSelect from '../../components/ui/SearchableSelect.jsx';
 import AppointmentSlipModal from '../../components/ui/AppointmentSlipModal.jsx';
-import { Calendar, Plus, Search, Clock, RefreshCw, UserCheck, AlertTriangle, CheckCircle2, Users, Stethoscope, Printer } from 'lucide-react';
+import { Calendar, Plus, Search, Clock, RefreshCw, UserCheck, AlertTriangle, CheckCircle2, Users, Stethoscope, Printer, ArrowUpDown } from 'lucide-react';
 
 const AppointmentList = () => {
   // Tab: 'appointments' | 'followups'
@@ -251,109 +251,136 @@ const AppointmentList = () => {
           TAB 1 — APPOINTMENTS
       ══════════════════════════════════════════ */}
       {activeTab === 'appointments' && (
-        <>
-          {/* Filters */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="sm:col-span-2 bg-white p-3 rounded-2xl border border-slate-100 shadow-xs flex items-center gap-2">
-              <Search className="w-4 h-4 text-slate-400 shrink-0" />
+        <div className="bg-white border-y sm:border border-slate-200 rounded-none shadow-2xs">
+          {/* Filters & Search Toolbar */}
+          <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3 no-print px-4 sm:px-5 pt-4 sm:pt-5 pb-4 sm:pb-5">
+            <div className="relative flex-1">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={searchApt}
                 onChange={e => setSearchApt(e.target.value)}
                 placeholder="Search by Patient, Doctor, or Reason..."
-                className="w-full text-xs font-medium focus:outline-none"
+                className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition"
               />
               {searchApt && (
-                <button onClick={() => setSearchApt('')} className="text-xs text-slate-400 hover:text-slate-600 font-bold cursor-pointer">Clear</button>
+                <button onClick={() => setSearchApt('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 hover:text-slate-600 font-bold cursor-pointer">Clear</button>
               )}
             </div>
-            <div className="bg-white p-2.5 rounded-2xl border border-slate-100 shadow-xs">
+            <div className="w-full sm:w-48">
               <input
                 type="date"
                 value={dateFilter}
                 onChange={e => setDateFilter(e.target.value)}
-                className="w-full text-xs font-bold text-slate-700 bg-transparent focus:outline-none"
+                className="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 focus:bg-white focus:outline-none cursor-pointer"
               />
+            </div>
+            <div className="hidden sm:flex items-center px-3.5 py-2 bg-slate-50 rounded-xl border border-slate-200 text-slate-600 font-mono text-xs whitespace-nowrap">
+              <span className="font-bold text-blue-600 mr-1.5">{filteredApt.length}</span> Appointments
             </div>
           </div>
 
           {/* Table */}
-          <div className="bg-white rounded-2xl border border-slate-100 shadow-xs overflow-hidden">
-            {loadingApt ? (
-              <div className="flex items-center justify-center h-40">
-                <div className="w-7 h-7 border-[3px] border-blue-600 border-t-transparent rounded-full animate-spin" />
+          {loadingApt ? (
+            <div className="flex items-center justify-center h-44">
+              <div className="w-7 h-7 border-[3px] border-blue-600 border-t-transparent rounded-full animate-spin" />
+            </div>
+          ) : filteredApt.length === 0 ? (
+            <div className="text-center py-14 space-y-2 m-4 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+              <div className="w-10 h-10 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
+                <Calendar className="w-5 h-5" />
               </div>
-            ) : filteredApt.length === 0 ? (
-              <div className="text-center py-14 space-y-2">
-                <div className="w-10 h-10 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
-                  <Calendar className="w-5 h-5" />
-                </div>
-                <p className="text-sm font-bold text-slate-600">No appointments found</p>
-                <p className="text-xs text-slate-400">Book a new appointment to get started.</p>
-              </div>
-            ) : (
-              <div className="dental-table-container">
-                <table className="dental-table">
-                  <thead>
-                    <tr>
-                      <th className="py-3.5 px-5">Date</th>
-                      <th className="py-3.5 px-4">Time</th>
-                      <th className="py-3.5 px-4">Patient</th>
-                      <th className="py-3.5 px-4">Doctor</th>
-                      <th className="py-3.5 px-4">Reason</th>
-                      <th className="py-3.5 px-4">Status</th>
-                      <th className="py-3.5 px-5 text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredApt.map(apt => (
-                      <tr key={apt._id} className="hover:bg-slate-50/80 transition">
-                        <td className="py-3.5 px-5 text-slate-900 font-bold">
-                          {new Date(apt.appointment_date).toLocaleDateString()}
-                        </td>
-                        <td className="py-3.5 px-4 font-mono font-bold text-blue-700">{apt.appointment_time}</td>
-                        <td className="py-3.5 px-4">
-                          <span className="font-bold text-slate-900 block">{apt.patient_id?.name}</span>
-                          <span className="text-[11px] text-slate-400">{apt.patient_id?.telephone}</span>
-                        </td>
-                        <td className="py-3.5 px-4 text-slate-700">Dr. {apt.doctor_id?.full_name || apt.doctor_id?.username}</td>
-                        <td className="py-3.5 px-4 text-slate-600">
-                          {apt.reason}
-                          {apt.notes && <span className="block text-[10px] text-slate-400">{apt.notes}</span>}
-                        </td>
-                        <td className="py-3.5 px-4"><StatusBadge status={apt.status} /></td>
-                        <td className="py-3.5 px-5 text-right">
-                          <div className="flex items-center justify-end gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => setSelectedAptForPrint(apt)}
-                              className="px-2.5 py-1 bg-blue-50 hover:bg-blue-600 hover:text-white text-blue-700 font-bold rounded-lg transition cursor-pointer flex items-center gap-1 text-[11px]"
-                              title="Print Appointment Voucher / Slip"
-                            >
-                              <Printer className="w-3.5 h-3.5" />
-                              <span>Print</span>
-                            </button>
+              <p className="text-sm font-bold text-slate-600">No appointments found</p>
+              <p className="text-xs text-slate-400">Book a new appointment to get started.</p>
+            </div>
+          ) : (
+            <div className="w-full overflow-x-auto border-t border-slate-200">
+              <table className="w-full min-w-[980px] text-left border-collapse table-auto">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50/75 select-none">
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1.5">
+                        Date <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      </span>
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1.5">
+                        Time <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      </span>
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1.5">
+                        Patient / Customer <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      </span>
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1.5">
+                        Doctor <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      </span>
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1.5">
+                        Reason <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      </span>
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1.5">
+                        Status <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      </span>
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap text-right">
+                      Actions
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredApt.map(apt => (
+                    <tr key={apt._id} className="border-b border-slate-100 hover:bg-slate-50/75 transition-colors group bg-white">
+                      <td className="py-3.5 px-5 text-slate-900 font-bold text-xs whitespace-nowrap">
+                        {new Date(apt.appointment_date).toLocaleDateString()}
+                      </td>
+                      <td className="py-3.5 px-5 font-mono font-bold text-blue-700 text-xs">{apt.appointment_time}</td>
+                      <td className="py-3.5 px-5">
+                        <span className="font-bold text-slate-900 block text-xs">{apt.patient_id?.name}</span>
+                        <span className="text-[11px] text-slate-400 font-mono">{apt.patient_id?.telephone}</span>
+                      </td>
+                      <td className="py-3.5 px-5 text-slate-700 text-xs font-medium">Dr. {(apt.doctor_id?.full_name || apt.doctor_id?.username || '').replace(/^Dr\.\s*/i, '')}</td>
+                      <td className="py-3.5 px-5 text-slate-600 text-xs">
+                        <span className="font-medium text-slate-800">{apt.reason}</span>
+                        {apt.notes && <span className="block text-[11px] text-slate-400">{apt.notes}</span>}
+                      </td>
+                      <td className="py-3.5 px-5"><StatusBadge status={apt.status} /></td>
+                      <td className="py-3.5 px-5 text-right whitespace-nowrap">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedAptForPrint(apt)}
+                            className="px-2.5 py-1 bg-slate-100 hover:bg-blue-600 hover:text-white text-slate-700 font-semibold rounded-md transition cursor-pointer flex items-center gap-1 text-xs"
+                            title="Print Appointment Voucher / Slip"
+                          >
+                            <Printer className="w-3.5 h-3.5" />
+                            <span>Print</span>
+                          </button>
 
-                            {apt.status === 'Scheduled' && (
-                              <>
-                                <button onClick={() => handleAptStatusChange(apt._id, 'Confirmed')}
-                                  className="px-2.5 py-1 bg-teal-50 hover:bg-teal-600 hover:text-white text-teal-700 font-bold rounded-lg transition cursor-pointer text-[11px]">Confirm</button>
-                                <button onClick={() => handleAptStatusChange(apt._id, 'Completed')}
-                                  className="px-2.5 py-1 bg-emerald-50 hover:bg-emerald-600 hover:text-white text-emerald-700 font-bold rounded-lg transition cursor-pointer text-[11px]">Complete</button>
-                                <button onClick={() => handleAptStatusChange(apt._id, 'Cancelled')}
-                                  className="px-2.5 py-1 bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-700 font-bold rounded-lg transition cursor-pointer text-[11px]">Cancel</button>
-                              </>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
-        </>
+                          {apt.status === 'Scheduled' && (
+                            <>
+                              <button onClick={() => handleAptStatusChange(apt._id, 'Confirmed')}
+                                className="px-2.5 py-1 bg-emerald-50 hover:bg-emerald-600 hover:text-white text-emerald-700 font-semibold rounded-md transition cursor-pointer text-xs">Confirm</button>
+                              <button onClick={() => handleAptStatusChange(apt._id, 'Completed')}
+                                className="px-2.5 py-1 bg-blue-50 hover:bg-blue-600 hover:text-white text-blue-700 font-semibold rounded-md transition cursor-pointer text-xs">Complete</button>
+                              <button onClick={() => handleAptStatusChange(apt._id, 'Cancelled')}
+                                className="px-2.5 py-1 bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-700 font-semibold rounded-md transition cursor-pointer text-xs">Cancel</button>
+                            </>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
       )}
 
       {/* ══════════════════════════════════════════
@@ -430,14 +457,14 @@ const AppointmentList = () => {
             </div>
           )}
 
-          {/* Follow-ups Table */}
-          <div className="bg-white rounded-2xl border border-slate-100 shadow-xs overflow-hidden">
+          {/* Follow-ups Table Container (Flat sides, clean modern ledger design) */}
+          <div className="bg-white border-y sm:border border-slate-200 rounded-none shadow-2xs">
             {loadingFu ? (
-              <div className="flex items-center justify-center h-40">
+              <div className="flex items-center justify-center h-44">
                 <div className="w-7 h-7 border-[3px] border-amber-500 border-t-transparent rounded-full animate-spin" />
               </div>
             ) : filteredFu.length === 0 ? (
-              <div className="text-center py-14 space-y-2">
+              <div className="text-center py-14 space-y-2 m-4 bg-slate-50 rounded-xl border border-dashed border-slate-200">
                 <div className="w-10 h-10 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
                   <Clock className="w-5 h-5" />
                 </div>
@@ -447,66 +474,93 @@ const AppointmentList = () => {
                 </p>
               </div>
             ) : (
-              <div className="dental-table-container">
-                <table className="dental-table">
+              <div className="w-full overflow-x-auto">
+                <table className="w-full min-w-[980px] text-left border-collapse table-auto">
                   <thead>
-                    <tr>
-                      <th className="py-3.5 px-5">Due Date</th>
-                      <th className="py-3.5 px-4">Patient</th>
-                      <th className="py-3.5 px-4">Telephone</th>
-                      <th className="py-3.5 px-4">Doctor</th>
-                      <th className="py-3.5 px-4">Reason / Instructions</th>
-                      <th className="py-3.5 px-4">Status</th>
-                      <th className="py-3.5 px-5 text-right">Actions</th>
+                    <tr className="border-b border-slate-200 bg-slate-50/75 select-none">
+                      <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                        <span className="inline-flex items-center gap-1.5">
+                          Due Date <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                        </span>
+                      </th>
+                      <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                        <span className="inline-flex items-center gap-1.5">
+                          Patient / Customer <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                        </span>
+                      </th>
+                      <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                        <span className="inline-flex items-center gap-1.5">
+                          Telephone <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                        </span>
+                      </th>
+                      <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                        <span className="inline-flex items-center gap-1.5">
+                          Doctor <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                        </span>
+                      </th>
+                      <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                        <span className="inline-flex items-center gap-1.5">
+                          Reason / Instructions <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                        </span>
+                      </th>
+                      <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                        <span className="inline-flex items-center gap-1.5">
+                          Status <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                        </span>
+                      </th>
+                      <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap text-right">
+                        Actions
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
                     {filteredFu.map(f => (
-                      <tr key={f._id} className="hover:bg-slate-50/80 transition">
-                        <td className="py-3.5 px-5 font-bold text-slate-900 font-mono">
+                      <tr key={f._id} className="border-b border-slate-100 hover:bg-slate-50/75 transition-colors group bg-white">
+                        <td className="py-3.5 px-5 font-bold text-slate-900 font-mono text-xs whitespace-nowrap">
                           {new Date(f.followup_date).toLocaleDateString()}
                         </td>
-                        <td className="py-3.5 px-4">
-                          <span className="font-bold text-slate-900 block">{f.patient_id?.name || 'Patient'}</span>
+                        <td className="py-3.5 px-5">
+                          <span className="font-bold text-slate-900 block text-xs">{f.patient_id?.name || 'Patient'}</span>
                           <span className="text-[11px] text-slate-400 font-mono">{f.patient_id?.patient_number}</span>
                         </td>
-                        <td className="py-3.5 px-4 text-slate-700 font-mono">{f.patient_id?.telephone || '—'}</td>
-                        <td className="py-3.5 px-4 text-slate-700">Dr. {f.doctor_id?.full_name || f.doctor_id?.username}</td>
-                        <td className="py-3.5 px-4 text-slate-600">
-                          <span className="font-semibold block text-slate-800">{f.reason}</span>
-                          {f.instructions && <span className="text-[10px] text-slate-400 block">{f.instructions}</span>}
+                        <td className="py-3.5 px-5 text-slate-700 font-mono text-xs">{f.patient_id?.telephone || '—'}</td>
+                        <td className="py-3.5 px-5 text-slate-700 text-xs font-medium">Dr. {(f.doctor_id?.full_name || f.doctor_id?.username || '').replace(/^Dr\.\s*/i, '')}</td>
+                        <td className="py-3.5 px-5 text-slate-600 text-xs">
+                          <span className="font-medium text-slate-800 block">{f.reason}</span>
+                          {f.instructions && <span className="text-[11px] text-slate-400 block">{f.instructions}</span>}
                         </td>
-                        <td className="py-3.5 px-4"><StatusBadge status={f.status} /></td>
-                        <td className="py-3.5 px-5 text-right">
+                        <td className="py-3.5 px-5"><StatusBadge status={f.status} /></td>
+                        <td className="py-3.5 px-5 text-right whitespace-nowrap">
                           <div className="flex items-center justify-end gap-1.5">
                             {f.status === 'Pending' ? (
                               <>
                                 <button
                                   onClick={() => handleFuStatusChange(f._id, 'Attended')}
                                   title="Mark Attended"
-                                  className="px-2.5 py-1 bg-emerald-50 hover:bg-emerald-600 hover:text-white text-emerald-700 font-bold rounded-lg transition cursor-pointer"
+                                  className="px-2.5 py-1 bg-emerald-50 hover:bg-emerald-600 hover:text-white text-emerald-700 font-semibold rounded-md transition cursor-pointer text-xs"
                                 >
                                   Attended
                                 </button>
                                 <button
                                   onClick={() => handleFuStatusChange(f._id, 'Missed')}
                                   title="Mark Missed"
-                                  className="px-2.5 py-1 bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-700 font-bold rounded-lg transition cursor-pointer"
+                                  className="px-2.5 py-1 bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-700 font-semibold rounded-md transition cursor-pointer text-xs"
                                 >
                                   Missed
                                 </button>
                                 <button
                                   onClick={() => openBookFromFollowup(f)}
                                   title="Convert into Booked Appointment"
-                                  className="px-2 py-1 bg-blue-50 hover:bg-blue-600 hover:text-white text-blue-600 font-bold rounded-lg transition cursor-pointer text-[11px]"
+                                  className="px-2.5 py-1 bg-blue-50 hover:bg-blue-600 hover:text-white text-blue-700 font-semibold rounded-md transition cursor-pointer text-xs flex items-center gap-1"
                                 >
-                                  Book
+                                  <Calendar className="w-3 h-3" />
+                                  <span>Book</span>
                                 </button>
                               </>
                             ) : (
                               <button
                                 onClick={() => handleFuStatusChange(f._id, 'Pending')}
-                                className="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-600 font-medium rounded-lg transition cursor-pointer text-[11px]"
+                                className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-md transition cursor-pointer text-xs"
                               >
                                 Reopen
                               </button>

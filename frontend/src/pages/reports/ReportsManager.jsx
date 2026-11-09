@@ -32,7 +32,8 @@ import {
   ShieldAlert,
   ArrowUpRight,
   RefreshCw,
-  CreditCard
+  CreditCard,
+  ArrowUpDown
 } from 'lucide-react';
 
 const safeNum = (val, decimals = 2) => {
@@ -406,49 +407,55 @@ const ReportsManager = () => {
                   </div>
                 </div>
 
-                <div className="dental-table-container">
-                  <table className="dental-table">
-                    <thead>
-                      <tr>
-                        <th className="py-3 px-4">Month</th>
-                        <th className="py-3 px-4 text-right">Collected Revenue ($)</th>
-                        <th className="py-3 px-4 text-right">Total Expenses ($)</th>
-                        <th className="py-3 px-4 text-right">Net Profit / Income ($)</th>
-                        <th className="py-3 px-4 text-right">Outstanding ($)</th>
-                        <th className="py-3 px-4 text-right">Discounts ($)</th>
-                        <th className="py-3 px-4 text-center">Invoices</th>
-                        <th className="py-3 px-4 text-center">Patients</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {monthlyList.map((m, idx) => (
-                        <tr key={idx} className="font-mono">
-                          <td className="py-3 px-4 font-sans font-bold text-slate-900">{m.month}</td>
-                          <td className="py-3 px-4 text-right font-bold text-emerald-700">${safeNum(m.collected_revenue)}</td>
-                          <td className="py-3 px-4 text-right font-bold text-rose-600">${safeNum(m.total_expenses)}</td>
-                          <td className={`py-3 px-4 text-right font-black ${Number(m.net_income || 0) >= 0 ? 'text-blue-700' : 'text-rose-700'}`}>
-                            ${safeNum(m.net_income)}
-                          </td>
-                          <td className="py-3 px-4 text-right text-amber-600">${safeNum(m.outstanding_balances)}</td>
-                          <td className="py-3 px-4 text-right text-slate-500">${safeNum(m.discounts)}</td>
-                          <td className="py-3 px-4 text-center text-slate-800">{m.invoices_count || 0}</td>
-                          <td className="py-3 px-4 text-center text-slate-800">{m.patients_count || 0}</td>
+                <div className="bg-white border-y sm:border border-slate-200 rounded-none shadow-2xs">
+                  <div className="w-full overflow-x-auto">
+                    <table className="w-full min-w-[850px] text-left border-collapse table-auto text-xs">
+                      <thead>
+                        <tr className="border-b border-slate-200 bg-slate-50/75 select-none">
+                          <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                            <span className="inline-flex items-center gap-1.5">Month <ArrowUpDown className="w-3 h-3 text-slate-400" /></span>
+                          </th>
+                          <th className="py-3 px-5 text-xs font-semibold text-slate-500 text-right whitespace-nowrap">
+                            <span className="inline-flex items-center justify-end gap-1.5">Collected Revenue ($) <ArrowUpDown className="w-3 h-3 text-slate-400" /></span>
+                          </th>
+                          <th className="py-3 px-5 text-xs font-semibold text-slate-500 text-right whitespace-nowrap">Total Expenses ($)</th>
+                          <th className="py-3 px-5 text-xs font-semibold text-slate-500 text-right whitespace-nowrap">Net Profit / Income ($)</th>
+                          <th className="py-3 px-5 text-xs font-semibold text-slate-500 text-right whitespace-nowrap">Outstanding ($)</th>
+                          <th className="py-3 px-5 text-xs font-semibold text-slate-500 text-right whitespace-nowrap">Discounts ($)</th>
+                          <th className="py-3 px-5 text-xs font-semibold text-slate-500 text-center whitespace-nowrap">Invoices</th>
+                          <th className="py-3 px-5 text-xs font-semibold text-slate-500 text-center whitespace-nowrap">Patients</th>
                         </tr>
-                      ))}
-                    </tbody>
-                    <tfoot>
-                      <tr>
-                        <td className="py-3.5 px-4 font-sans uppercase">Total Annual ({selectedYear})</td>
-                        <td className="py-3.5 px-4 text-right text-emerald-600">${safeNum(summary.collected_revenue)}</td>
-                        <td className="py-3.5 px-4 text-right text-rose-600">${safeNum(summary.total_expenses)}</td>
-                        <td className="py-3.5 px-4 text-right text-blue-700 text-sm font-black">${safeNum(summary.net_income)}</td>
-                        <td className="py-3.5 px-4 text-right text-amber-600">${safeNum(summary.outstanding_revenue)}</td>
-                        <td className="py-3.5 px-4 text-right">${safeNum(summary.total_discounts)}</td>
-                        <td className="py-3.5 px-4 text-center">{summary.total_invoices || 0}</td>
-                        <td className="py-3.5 px-4 text-center">{summary.total_patients || 0}</td>
-                      </tr>
-                    </tfoot>
-                  </table>
+                      </thead>
+                      <tbody>
+                        {monthlyList.map((m, idx) => (
+                          <tr key={idx} className="border-b border-slate-100 hover:bg-slate-50/75 transition-colors group bg-white font-mono">
+                            <td className="py-3.5 px-5 font-sans font-bold text-slate-900">{m.month}</td>
+                            <td className="py-3.5 px-5 text-right font-bold text-emerald-700">${safeNum(m.collected_revenue)}</td>
+                            <td className="py-3.5 px-5 text-right font-bold text-rose-600">${safeNum(m.total_expenses)}</td>
+                            <td className={`py-3.5 px-5 text-right font-bold ${Number(m.net_income || 0) >= 0 ? 'text-blue-700' : 'text-rose-700'}`}>
+                              ${safeNum(m.net_income)}
+                            </td>
+                            <td className="py-3.5 px-5 text-right text-amber-600">${safeNum(m.outstanding_balances)}</td>
+                            <td className="py-3.5 px-5 text-right text-slate-500">${safeNum(m.discounts)}</td>
+                            <td className="py-3.5 px-5 text-center text-slate-800">{m.invoices_count || 0}</td>
+                            <td className="py-3.5 px-5 text-center text-slate-800">{m.patients_count || 0}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                      <tfoot>
+                        <tr className="border-t-2 border-slate-200 bg-slate-50/90 font-mono font-bold">
+                          <td className="py-3.5 px-5 font-sans uppercase text-slate-900">Total Annual ({selectedYear})</td>
+                          <td className="py-3.5 px-5 text-right text-emerald-600">${safeNum(summary.collected_revenue)}</td>
+                          <td className="py-3.5 px-5 text-right text-rose-600">${safeNum(summary.total_expenses)}</td>
+                          <td className="py-3.5 px-5 text-right text-blue-700 text-sm font-black">${safeNum(summary.net_income)}</td>
+                          <td className="py-3.5 px-5 text-right text-amber-600">${safeNum(summary.outstanding_revenue)}</td>
+                          <td className="py-3.5 px-5 text-right text-slate-700">${safeNum(summary.total_discounts)}</td>
+                          <td className="py-3.5 px-5 text-center text-slate-900">{summary.total_invoices || 0}</td>
+                          <td className="py-3.5 px-5 text-center text-slate-900">{summary.total_patients || 0}</td>
+                        </tr>
+                      </tfoot>
+                    </table>
+                  </div>
                 </div>
               </div>
             )}
@@ -530,37 +537,39 @@ const ReportsManager = () => {
                 </div>
 
                 {/* Doctor Leaderboard Table */}
-                <div className="bg-slate-50/70 p-5 rounded-3xl border border-slate-200 space-y-3">
-                  <h4 className="font-black text-slate-900 text-xs uppercase tracking-wider flex items-center gap-2">
-                    <Award className="w-4 h-4 text-amber-600" />
-                    <span>Doctor Performance & Productivity Report</span>
-                  </h4>
-                  <div className="overflow-x-auto rounded-2xl border border-slate-200">
-                    <table className="w-full text-xs text-left bg-white">
-                      <thead className="bg-slate-50 text-[10px] font-bold text-slate-400 uppercase">
-                        <tr>
-                          <th className="py-2.5 px-4">Doctor Name</th>
-                          <th className="py-2.5 px-4 text-center">Patients Seen</th>
-                          <th className="py-2.5 px-4 text-center">Procedures</th>
-                          <th className="py-2.5 px-4 text-center">Lab Orders</th>
-                          <th className="py-2.5 px-4 text-right">Revenue Generated ($)</th>
+                <div className="bg-white border-y sm:border border-slate-200 rounded-none shadow-2xs space-y-3">
+                  <div className="p-4 pb-1">
+                    <h4 className="font-bold text-slate-900 text-xs uppercase tracking-wider flex items-center gap-2">
+                      <Award className="w-4 h-4 text-amber-600" />
+                      <span>Doctor Performance &amp; Productivity Report</span>
+                    </h4>
+                  </div>
+                  <div className="w-full overflow-x-auto border-t border-slate-200">
+                    <table className="w-full text-xs text-left border-collapse table-auto">
+                      <thead>
+                        <tr className="border-b border-slate-200 bg-slate-50/75 select-none">
+                          <th className="py-2.5 px-4 text-xs font-semibold text-slate-500 whitespace-nowrap">Doctor Name</th>
+                          <th className="py-2.5 px-4 text-xs font-semibold text-slate-500 text-center whitespace-nowrap">Patients Seen</th>
+                          <th className="py-2.5 px-4 text-xs font-semibold text-slate-500 text-center whitespace-nowrap">Procedures</th>
+                          <th className="py-2.5 px-4 text-xs font-semibold text-slate-500 text-center whitespace-nowrap">Lab Orders</th>
+                          <th className="py-2.5 px-4 text-xs font-semibold text-slate-500 text-right whitespace-nowrap">Revenue Generated ($)</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100">
+                      <tbody>
                         {doctorPerformance.map((doc, idx) => (
-                          <tr key={idx} className="hover:bg-slate-50 font-mono">
+                          <tr key={idx} className="border-b border-slate-100 hover:bg-slate-50/75 transition-colors group bg-white font-mono">
                             <td className="py-2.5 px-4 font-sans font-bold text-slate-900">{doc.name || 'Doctor'}</td>
                             <td className="py-2.5 px-4 text-center text-slate-700">{doc.patientsSeen ?? doc.consultations ?? 0}</td>
                             <td className="py-2.5 px-4 text-center text-slate-700">{doc.proceduresCount ?? doc.treatments ?? 0}</td>
                             <td className="py-2.5 px-4 text-center text-slate-700">{doc.labRequestsCount ?? doc.labRequests ?? 0}</td>
-                            <td className="py-2.5 px-4 text-right font-black text-emerald-700">
+                            <td className="py-2.5 px-4 text-right font-bold text-emerald-700">
                               ${safeNum(doc.treatmentRevenue ?? doc.revenue ?? 0)}
                             </td>
                           </tr>
                         ))}
                         {doctorPerformance.length === 0 && (
                           <tr>
-                            <td colSpan="5" className="py-4 text-center text-slate-400">No doctor metrics available</td>
+                            <td colSpan="5" className="py-6 text-center text-slate-400">No doctor metrics available</td>
                           </tr>
                         )}
                       </tbody>
@@ -578,48 +587,50 @@ const ReportsManager = () => {
               <div className="space-y-4">
                 <div className="flex justify-between items-center">
                   <div>
-                    <h3 className="font-black text-slate-900 text-sm">Dental Procedure & Treatment Analytics</h3>
+                    <h3 className="font-black text-slate-900 text-sm">Dental Procedure &amp; Treatment Analytics</h3>
                     <p className="text-[11px] text-slate-400">Volume and revenue by procedure (RCT, Extraction, Filling, Cleaning, Implants, etc.)</p>
                   </div>
                 </div>
 
-                <div className="overflow-x-auto rounded-2xl border border-slate-200">
-                  <table className="w-full text-xs text-left">
-                    <thead className="bg-slate-50 text-slate-500 font-bold uppercase text-[10px] tracking-wider border-b border-slate-200">
-                      <tr>
-                        <th className="py-3 px-4">Dental Procedure</th>
-                        <th className="py-3 px-4 text-center">Performed Count</th>
-                        <th className="py-3 px-4 text-right">Average Price ($)</th>
-                        <th className="py-3 px-4 text-right">Total Revenue ($)</th>
-                        <th className="py-3 px-4">Lead Performing Doctor</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100">
-                      {(treatmentData?.procedure_breakdown || []).map((proc, idx) => (
-                        <tr key={idx} className="hover:bg-slate-50 transition">
-                          <td className="py-3 px-4 font-bold text-slate-900 flex items-center gap-2">
-                            <span className="w-2 h-2 rounded-full bg-blue-600"></span>
-                            <span>{proc.procedure_name}</span>
-                          </td>
-                          <td className="py-3 px-4 text-center font-mono font-bold text-slate-800">
-                            {proc.count || 0}
-                          </td>
-                          <td className="py-3 px-4 text-right font-mono text-slate-600">
-                            ${safeNum(proc.avg_price)}
-                          </td>
-                          <td className="py-3 px-4 text-right font-mono font-black text-purple-900 text-sm">
-                            ${safeNum(proc.total_revenue)}
-                          </td>
-                          <td className="py-3 px-4 text-slate-700 font-medium">{proc.top_doctor || 'N/A'}</td>
+                <div className="bg-white border-y sm:border border-slate-200 rounded-none shadow-2xs">
+                  <div className="w-full overflow-x-auto">
+                    <table className="w-full text-xs text-left border-collapse table-auto">
+                      <thead>
+                        <tr className="border-b border-slate-200 bg-slate-50/75 select-none">
+                          <th className="py-3 px-4 text-xs font-semibold text-slate-500 whitespace-nowrap">Dental Procedure</th>
+                          <th className="py-3 px-4 text-xs font-semibold text-slate-500 text-center whitespace-nowrap">Performed Count</th>
+                          <th className="py-3 px-4 text-xs font-semibold text-slate-500 text-right whitespace-nowrap">Average Price ($)</th>
+                          <th className="py-3 px-4 text-xs font-semibold text-slate-500 text-right whitespace-nowrap">Total Revenue ($)</th>
+                          <th className="py-3 px-4 text-xs font-semibold text-slate-500 whitespace-nowrap">Lead Performing Doctor</th>
                         </tr>
-                      ))}
-                      {(treatmentData?.procedure_breakdown || []).length === 0 && (
-                        <tr>
-                          <td colSpan="5" className="py-4 text-center text-slate-400">No procedure data logged yet</td>
-                        </tr>
-                      )}
-                    </tbody>
-                  </table>
+                      </thead>
+                      <tbody>
+                        {(treatmentData?.procedure_breakdown || []).map((proc, idx) => (
+                          <tr key={idx} className="border-b border-slate-100 hover:bg-slate-50/75 transition-colors group bg-white">
+                            <td className="py-3 px-4 font-bold text-slate-900 flex items-center gap-2">
+                              <span className="w-2 h-2 rounded-full bg-blue-600"></span>
+                              <span>{proc.procedure_name}</span>
+                            </td>
+                            <td className="py-3 px-4 text-center font-mono font-bold text-slate-800">
+                              {proc.count || 0}
+                            </td>
+                            <td className="py-3 px-4 text-right font-mono text-slate-600">
+                              ${safeNum(proc.avg_price)}
+                            </td>
+                            <td className="py-3 px-4 text-right font-mono font-black text-purple-900 text-sm">
+                              ${safeNum(proc.total_revenue)}
+                            </td>
+                            <td className="py-3 px-4 text-slate-700 font-medium">{proc.top_doctor || 'N/A'}</td>
+                          </tr>
+                        ))}
+                        {(treatmentData?.procedure_breakdown || []).length === 0 && (
+                          <tr>
+                            <td colSpan="5" className="py-6 text-center text-slate-400">No procedure data logged yet</td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
               </div>
             )}
@@ -651,47 +662,49 @@ const ReportsManager = () => {
                 </div>
 
                 {/* Drugs Report Table */}
-                <div className="overflow-x-auto rounded-2xl border border-slate-200">
-                  <table className="w-full text-xs text-left">
-                    <thead className="bg-slate-50 text-slate-500 font-bold uppercase text-[10px] tracking-wider border-b border-slate-200">
-                      <tr>
-                        <th className="py-3 px-4">Medicine Name</th>
-                        <th className="py-3 px-4">Category</th>
-                        <th className="py-3 px-4">Batch / Expiry</th>
-                        <th className="py-3 px-4 text-right">Cost Price ($)</th>
-                        <th className="py-3 px-4 text-right">Selling Price ($)</th>
-                        <th className="py-3 px-4 text-center">Remaining Stock</th>
-                        <th className="py-3 px-4 text-center">Units Sold</th>
-                        <th className="py-3 px-4 text-right">Dispensed Revenue ($)</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100">
-                      {(medicationData?.medications || []).map((med) => (
-                        <tr key={med._id} className="hover:bg-slate-50 transition">
-                          <td className="py-3 px-4 font-bold text-slate-900">
-                            {med.name} <span className="text-[10px] text-slate-400 font-normal">({med.dosage_form})</span>
-                          </td>
-                          <td className="py-3 px-4 text-slate-600">{med.category}</td>
-                          <td className="py-3 px-4 font-mono text-[11px]">
-                            <span className="block text-slate-700">{med.batch_number}</span>
-                            <span className="text-[10px] text-slate-400">{med.expiry_date ? new Date(med.expiry_date).toLocaleDateString() : 'N/A'}</span>
-                          </td>
-                          <td className="py-3 px-4 text-right font-mono text-slate-600">${safeNum(med.cost_price)}</td>
-                          <td className="py-3 px-4 text-right font-mono text-slate-900 font-bold">${safeNum(med.unit_price)}</td>
-                          <td className="py-3 px-4 text-center font-mono font-bold text-purple-900">{med.current_stock ?? 0}</td>
-                          <td className="py-3 px-4 text-center font-mono font-bold text-emerald-700">{med.quantity_dispensed ?? 0}</td>
-                          <td className="py-3 px-4 text-right font-mono font-black text-emerald-800 text-sm">
-                            ${safeNum(med.total_dispensed_revenue)}
-                          </td>
+                <div className="bg-white border-y sm:border border-slate-200 rounded-none shadow-2xs">
+                  <div className="w-full overflow-x-auto">
+                    <table className="w-full text-xs text-left border-collapse table-auto">
+                      <thead>
+                        <tr className="border-b border-slate-200 bg-slate-50/75 select-none">
+                          <th className="py-3 px-4 text-xs font-semibold text-slate-500 whitespace-nowrap">Medicine Name</th>
+                          <th className="py-3 px-4 text-xs font-semibold text-slate-500 whitespace-nowrap">Category</th>
+                          <th className="py-3 px-4 text-xs font-semibold text-slate-500 whitespace-nowrap">Batch / Expiry</th>
+                          <th className="py-3 px-4 text-xs font-semibold text-slate-500 text-right whitespace-nowrap">Cost Price ($)</th>
+                          <th className="py-3 px-4 text-xs font-semibold text-slate-500 text-right whitespace-nowrap">Selling Price ($)</th>
+                          <th className="py-3 px-4 text-xs font-semibold text-slate-500 text-center whitespace-nowrap">Remaining Stock</th>
+                          <th className="py-3 px-4 text-xs font-semibold text-slate-500 text-center whitespace-nowrap">Units Sold</th>
+                          <th className="py-3 px-4 text-xs font-semibold text-slate-500 text-right whitespace-nowrap">Dispensed Revenue ($)</th>
                         </tr>
-                      ))}
-                      {(medicationData?.medications || []).length === 0 && (
-                        <tr>
-                          <td colSpan="8" className="py-4 text-center text-slate-400">No medication data available</td>
-                        </tr>
-                      )}
-                    </tbody>
-                  </table>
+                      </thead>
+                      <tbody>
+                        {(medicationData?.medications || []).map((med) => (
+                          <tr key={med._id} className="border-b border-slate-100 hover:bg-slate-50/75 transition-colors group bg-white">
+                            <td className="py-3 px-4 font-bold text-slate-900">
+                              {med.name} <span className="text-[10px] text-slate-400 font-normal">({med.dosage_form})</span>
+                            </td>
+                            <td className="py-3 px-4 text-slate-600">{med.category}</td>
+                            <td className="py-3 px-4 font-mono text-[11px]">
+                              <span className="block text-slate-700">{med.batch_number}</span>
+                              <span className="text-[10px] text-slate-400">{med.expiry_date ? new Date(med.expiry_date).toLocaleDateString() : 'N/A'}</span>
+                            </td>
+                            <td className="py-3 px-4 text-right font-mono text-slate-600">${safeNum(med.cost_price)}</td>
+                            <td className="py-3 px-4 text-right font-mono text-slate-900 font-bold">${safeNum(med.unit_price)}</td>
+                            <td className="py-3 px-4 text-center font-mono font-bold text-purple-900">{med.current_stock ?? 0}</td>
+                            <td className="py-3 px-4 text-center font-mono font-bold text-emerald-700">{med.quantity_dispensed ?? 0}</td>
+                            <td className="py-3 px-4 text-right font-mono font-black text-emerald-800 text-sm">
+                              ${safeNum(med.total_dispensed_revenue)}
+                            </td>
+                          </tr>
+                        ))}
+                        {(medicationData?.medications || []).length === 0 && (
+                          <tr>
+                            <td colSpan="8" className="py-6 text-center text-slate-400">No medication data available</td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
 
               </div>

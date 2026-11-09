@@ -26,7 +26,8 @@ import {
   AlertCircle,
   CheckCircle,
   Boxes,
-  Stethoscope
+  Stethoscope,
+  ArrowUpDown
 } from 'lucide-react';
 
 const EXPENSE_CATEGORIES = [
@@ -339,14 +340,14 @@ const ExpenseManager = () => {
         </div>
       </div>
 
-      {/* Main Expense Table & Filter Container */}
-      <div className="bg-white p-4 sm:p-5 rounded-3xl border border-slate-100 shadow-2xs space-y-4">
+      {/* Main Expense Table & Filter Container (Flat sides, clean modern ledger design) */}
+      <div className="bg-white border-y sm:border border-slate-200 rounded-none shadow-2xs">
         
         {/* Filters Bar */}
-        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3 no-print">
+        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3 no-print px-4 sm:px-5 pt-4 sm:pt-5 pb-4 sm:pb-5">
           
           {/* Time Filter Pills */}
-          <div className="flex flex-wrap items-center gap-1.5 p-1 bg-slate-100 rounded-2xl">
+          <div className="flex flex-wrap items-center gap-1.5 p-1 bg-slate-100 rounded-xl">
             {[
               { id: 'all', label: 'All Time' },
               { id: 'today', label: 'Today' },
@@ -356,7 +357,7 @@ const ExpenseManager = () => {
               <button
                 key={t.id}
                 onClick={() => setTimeFilter(t.id)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer transition ${
+                className={`px-3 py-1 rounded-lg text-xs font-bold cursor-pointer transition ${
                   timeFilter === t.id ? 'bg-white text-rose-700 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -370,7 +371,7 @@ const ExpenseManager = () => {
             <select
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
-              className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700"
+              className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 focus:bg-white focus:outline-none"
             >
               <option value="">All Categories</option>
               {EXPENSE_CATEGORIES.map(cat => (
@@ -382,7 +383,7 @@ const ExpenseManager = () => {
             <select
               value={methodFilter}
               onChange={(e) => setMethodFilter(e.target.value)}
-              className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700"
+              className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 focus:bg-white focus:outline-none"
             >
               <option value="">All Payment Methods</option>
               {PAYMENT_METHODS.map(m => (
@@ -398,8 +399,12 @@ const ExpenseManager = () => {
                 placeholder="Search title, supplier, receipt..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full pl-9 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:bg-white focus:outline-none"
+                className="w-full pl-9 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-500"
               />
+            </div>
+
+            <div className="hidden sm:flex items-center px-3 py-1.5 bg-slate-50 rounded-xl border border-slate-200 text-slate-600 font-mono text-xs whitespace-nowrap">
+              <span className="font-bold text-rose-600 mr-1.5">{filteredExpenses.length}</span> Expenses
             </div>
           </div>
         </div>
@@ -411,7 +416,7 @@ const ExpenseManager = () => {
             <p className="text-xs text-slate-400">Loading expense records...</p>
           </div>
         ) : filteredExpenses.length === 0 ? (
-          <div className="text-center py-12 bg-slate-50 rounded-2xl border border-dashed border-slate-200 p-6">
+          <div className="text-center py-12 m-4 bg-slate-50 rounded-xl border border-dashed border-slate-200 p-6">
             <TrendingDown className="w-8 h-8 text-slate-300 mx-auto mb-2" />
             <p className="text-xs font-bold text-slate-700">No expense records found</p>
             <p className="text-[11px] text-slate-400 mt-0.5">Click "+ Record Expense" to log clinic materials, lab costs, or operational bills.</p>
@@ -419,19 +424,49 @@ const ExpenseManager = () => {
         ) : (
           <>
             {/* Desktop Table View */}
-            <div className="hidden lg:block dental-table-container">
-              <table className="dental-table">
+            <div className="hidden lg:block w-full overflow-x-auto border-t border-slate-200">
+              <table className="w-full min-w-[1080px] text-left border-collapse table-auto">
                 <thead>
-                  <tr>
-                    <th className="py-3 px-4">Code</th>
-                    <th className="py-3 px-4">Date</th>
-                    <th className="py-3 px-4">Expense Description</th>
-                    <th className="py-3 px-4">Category</th>
-                    <th className="py-3 px-4">Supplier / Vendor</th>
-                    <th className="py-3 px-4">Method</th>
-                    <th className="py-3 px-4">Receipt #</th>
-                    <th className="py-3 px-4 text-right">Amount ($)</th>
-                    {isAdmin && <th className="py-3 px-4 text-right">Actions</th>}
+                  <tr className="border-b border-slate-200 bg-slate-50/75 select-none">
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap w-[130px]">
+                      <span className="inline-flex items-center gap-1.5">
+                        Code <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      </span>
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1.5">
+                        Date <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      </span>
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1.5">
+                        Expense Description <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      </span>
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1.5">
+                        Category <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      </span>
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1.5">
+                        Supplier / Vendor <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      </span>
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1.5">
+                        Method <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      </span>
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                      Receipt #
+                    </th>
+                    <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap text-right">
+                      <span className="inline-flex items-center gap-1.5 justify-end">
+                        Amount ($) <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      </span>
+                    </th>
+                    {isAdmin && <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap text-right">Actions</th>}
                   </tr>
                 </thead>
                 <tbody>
