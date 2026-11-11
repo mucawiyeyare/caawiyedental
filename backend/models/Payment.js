@@ -28,7 +28,7 @@ const paymentSchema = new mongoose.Schema({
   visit_id: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Visit',
-    required: true
+    required: false
   },
   payment_category: {
     type: String,

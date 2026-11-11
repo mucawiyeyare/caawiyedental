@@ -77,7 +77,8 @@ export const recordPayment = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'Invoice not found for this transaction.' });
     }
 
-    const visit = await Visit.findOne({ _id: visit_id || invoice.visit_id, tenant_id: req.tenantId });
+    const targetVisitId = visit_id || invoice.visit_id;
+    const visit = targetVisitId ? await Visit.findOne({ _id: targetVisitId, tenant_id: req.tenantId }) : null;
 
     // 1. Current outstanding balance before this payment
     const currentInvoiceBalance = invoice.balance !== undefined
@@ -125,8 +126,20 @@ export const recordPayment = async (req, res, next) => {
 
     if (invoice.balance <= 0) {
       invoice.status = 'Paid';
+      const treatmentRefIds = [];
       if (invoice.items && invoice.items.length > 0) {
-        invoice.items.forEach(item => { item.paid_status = 'Paid'; });
+        invoice.items.forEach(item => {
+          item.paid_status = 'Paid';
+          if (item.reference_id && item.item_type === 'Treatment') {
+            treatmentRefIds.push(item.reference_id);
+          }
+        });
+      }
+      if (treatmentRefIds.length > 0) {
+        await Treatment.updateMany(
+          { _id: { $in: treatmentRefIds }, tenant_id: req.tenantId },
+          { payment_status: 'Paid' }
+        );
       }
     } else {
       invoice.status = 'Partially Paid';

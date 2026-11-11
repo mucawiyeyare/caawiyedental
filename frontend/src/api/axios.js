@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { clearAuthSession, getStoredAuthToken } from '../utils/authSession.js';
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || '/api',
@@ -10,8 +11,9 @@ const api = axios.create({
 // Attach JWT token to requests
 api.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('sodmas_token') || localStorage.getItem('dentalhub_token') || localStorage.getItem('snab_dental_token');
+    const token = getStoredAuthToken();
     if (token) {
+      config.headers ??= {};
       config.headers.Authorization = `Bearer ${token}`;
     }
     return config;
@@ -23,13 +25,10 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response && error.response.status === 401) {
-      localStorage.removeItem('sodmas_token');
-      localStorage.removeItem('sodmas_user');
-      localStorage.removeItem('dentalhub_token');
-      localStorage.removeItem('dentalhub_user');
-      localStorage.removeItem('snab_dental_token');
-      localStorage.removeItem('snab_dental_user');
+    const isLoginRequest = error.config?.url?.includes('/auth/login');
+
+    if (error.response?.status === 401 && !isLoginRequest) {
+      clearAuthSession();
       if (window.location.pathname !== '/login') {
         window.location.href = '/login';
       }

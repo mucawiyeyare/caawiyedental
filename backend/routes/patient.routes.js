@@ -6,7 +6,8 @@ import {
   updatePatient,
   deletePatient,
   getPatientHistory,
-  checkTelephoneAvailability
+  checkTelephoneAvailability,
+  addPatientCharge
 } from '../controllers/patient.controller.js';
 import { protect, authorize } from '../middleware/auth.js';
 import { featureGuard } from '../middleware/featureGuard.js';
@@ -22,6 +23,7 @@ router.route('/')
   .post(createPatient);
 
 router.get('/:id/history', getPatientHistory);
+router.post('/:id/charge', addPatientCharge);
 
 router.route('/:id')
   .get(getPatientById)

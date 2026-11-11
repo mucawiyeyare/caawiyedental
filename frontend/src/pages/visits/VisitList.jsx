@@ -22,6 +22,7 @@ import Modal from '../../components/ui/Modal.jsx';
 import ToothChart from '../../components/ui/ToothChart.jsx';
 import ReceiptModal from '../../components/ui/ReceiptModal.jsx';
 import ConsultationTokenModal from '../../components/ui/ConsultationTokenModal.jsx';
+import { printLabResultLetter } from '../../components/ui/LabResultModal.jsx';
 import {
   Activity,
   Search,
@@ -47,12 +48,13 @@ import {
   AlertTriangle,
   Percent,
   ShieldCheck,
-  ArrowUpDown
+  ArrowUpDown,
+  Printer
 } from 'lucide-react';
 import SearchableSelect from '../../components/ui/SearchableSelect.jsx';
 
 const VisitList = () => {
-  const { user } = useAuth();
+  const { user, tenant } = useAuth();
   const navigate = useNavigate();
 
   const [visits, setVisits] = useState([]);
@@ -1128,9 +1130,19 @@ const VisitList = () => {
                       })}
                     </div>
 
-                    <div className="flex justify-between text-[10px] text-slate-500 pt-1 border-t border-purple-100">
+                    <div className="flex justify-between items-center text-[10px] text-slate-500 pt-1 border-t border-purple-100">
                       <span>Entered by: <strong>{req.performed_by || 'Lab Staff'}</strong></span>
-                      <span>{new Date(req.completed_date || req.updatedAt).toLocaleDateString()}</span>
+                      <div className="flex items-center gap-2">
+                        <span>{new Date(req.completed_date || req.updatedAt).toLocaleDateString()}</span>
+                        <button
+                          type="button"
+                          onClick={() => printLabResultLetter(req, viewingLabResultData?.visit?.patient_id, tenant)}
+                          className="px-2.5 py-1 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg text-[10px] inline-flex items-center gap-1 transition cursor-pointer"
+                        >
+                          <Printer className="w-3 h-3" />
+                          <span>Print Letter</span>
+                        </button>
+                      </div>
                     </div>
 
                     {req.notes && (

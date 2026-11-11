@@ -14,6 +14,7 @@ import {
 } from '../../api/endpoints.js';
 import StatusBadge from '../../components/ui/StatusBadge.jsx';
 import Modal from '../../components/ui/Modal.jsx';
+import LabResultModal, { printLabResultLetter } from '../../components/ui/LabResultModal.jsx';
 import {
   TestTube2,
   Search,
@@ -32,7 +33,9 @@ import {
   Sparkles,
   ArrowRight,
   Users,
-  ArrowUpDown
+  ArrowUpDown,
+  Printer,
+  Eye
 } from 'lucide-react';
 import SearchableSelect from '../../components/ui/SearchableSelect.jsx';
 
@@ -49,7 +52,7 @@ const COMMON_RESULTS = [
 ];
 
 const LabManager = () => {
-  const { user } = useAuth();
+  const { user, tenant } = useAuth();
   const isAdmin = user?.role === 'Admin';
   const isCashier = user?.role === 'Receptionist/Cashier' || user?.role === 'Admin';
 
@@ -57,6 +60,7 @@ const LabManager = () => {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [notificationMsg, setNotificationMsg] = useState('');
+  const [selectedLabForPrint, setSelectedLabForPrint] = useState(null);
 
   // Data
   const [requests, setRequests] = useState([]);
@@ -708,9 +712,28 @@ const LabManager = () => {
                           })}
                         </td>
                         <td className="py-4 px-5 text-right">
-                          <span className="text-emerald-700 bg-emerald-50 border border-emerald-200 font-bold px-2.5 py-1 rounded-full text-[10px]">
-                            ✓ Sent to Doctor
-                          </span>
+                          <div className="flex items-center justify-end gap-1.5">
+                            <span className="text-emerald-700 bg-emerald-50 border border-emerald-200 font-bold px-2.5 py-1 rounded-full text-[10px]">
+                              ✓ Sent to Doctor
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => setSelectedLabForPrint(r)}
+                              title="Preview Lab Result Letter"
+                              className="p-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition cursor-pointer"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => printLabResultLetter(r, r.patient_id, tenant)}
+                              title="Print Official Lab Result Letter"
+                              className="px-2.5 py-1.5 bg-blue-50 hover:bg-blue-600 hover:text-white text-blue-700 border border-blue-200 hover:border-blue-600 font-bold rounded-xl text-[11px] inline-flex items-center gap-1 transition cursor-pointer"
+                            >
+                              <Printer className="w-3.5 h-3.5" />
+                              <span>Print</span>
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     );
@@ -1271,6 +1294,14 @@ const LabManager = () => {
           </div>
         </form>
       </Modal>
+
+      {/* MODAL 4: OFFICIAL LAB RESULT LETTER PREVIEW & PRINT */}
+      <LabResultModal
+        isOpen={Boolean(selectedLabForPrint)}
+        onClose={() => setSelectedLabForPrint(null)}
+        labData={selectedLabForPrint}
+        patient={selectedLabForPrint?.patient_id}
+      />
 
     </div>
   );

@@ -1,34 +1,48 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { loginApi, getMeApi } from '../api/endpoints.js';
+import {
+  clearAuthSession,
+  getStoredAuthSession,
+  saveAuthSession,
+  saveAuthUser
+} from '../utils/authSession.js';
 
 const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(() => {
-    const saved = localStorage.getItem('sodmas_user') || localStorage.getItem('dentalhub_user') || localStorage.getItem('snab_dental_user');
-    return saved ? JSON.parse(saved) : null;
-  });
-  const [token, setToken] = useState(() => localStorage.getItem('sodmas_token') || localStorage.getItem('dentalhub_token') || localStorage.getItem('snab_dental_token'));
+  const [user, setUser] = useState(() => getStoredAuthSession()?.user ?? null);
+  const [token, setToken] = useState(() => getStoredAuthSession()?.token ?? null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    let isCurrent = true;
+
     const checkAuth = async () => {
-      if (token) {
-        try {
-          const res = await getMeApi();
-          if (res.data.success) {
-            setUser(res.data.user);
-            localStorage.setItem('sodmas_user', JSON.stringify(res.data.user));
-          }
-        } catch (err) {
-          console.error('Session expired or invalid:', err);
-          logout();
-        }
+      if (!token) {
+        if (isCurrent) setLoading(false);
+        return;
       }
-      setLoading(false);
+
+      try {
+        const res = await getMeApi();
+        if (res.data.success && isCurrent) {
+          setUser(res.data.user);
+          saveAuthUser(res.data.user);
+        }
+      } catch {
+        if (!isCurrent) return;
+        clearAuthSession();
+        setToken(null);
+        setUser(null);
+      } finally {
+        if (isCurrent) setLoading(false);
+      }
     };
 
     checkAuth();
+    return () => {
+      isCurrent = false;
+    };
   }, [token]);
 
   const login = async (username, password) => {
@@ -38,10 +52,11 @@ export const AuthProvider = ({ children }) => {
         const { token: jwtToken, user: userData } = res.data;
         setToken(jwtToken);
         setUser(userData);
-        localStorage.setItem('sodmas_token', jwtToken);
-        localStorage.setItem('sodmas_user', JSON.stringify(userData));
+        saveAuthSession(jwtToken, userData);
         return { success: true, user: userData };
       }
+
+      return { success: false, message: res.data.message || 'Login failed. Please check credentials.' };
     } catch (err) {
       return {
         success: false,
@@ -53,12 +68,7 @@ export const AuthProvider = ({ children }) => {
   const logout = () => {
     setToken(null);
     setUser(null);
-    localStorage.removeItem('sodmas_token');
-    localStorage.removeItem('sodmas_user');
-    localStorage.removeItem('dentalhub_token');
-    localStorage.removeItem('dentalhub_user');
-    localStorage.removeItem('snab_dental_token');
-    localStorage.removeItem('snab_dental_user');
+    clearAuthSession();
   };
 
   const hasRole = (...roles) => {
@@ -83,7 +93,7 @@ export const AuthProvider = ({ children }) => {
 
   const updateUser = (userData) => {
     setUser(userData);
-    localStorage.setItem('sodmas_user', JSON.stringify(userData));
+    saveAuthUser(userData);
   };
 
   const updateTenantBranding = (tenantUpdates) => {
@@ -96,7 +106,7 @@ export const AuthProvider = ({ children }) => {
       }
     };
     setUser(updatedUser);
-    localStorage.setItem('sodmas_user', JSON.stringify(updatedUser));
+    saveAuthUser(updatedUser);
   };
 
   return (

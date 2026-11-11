@@ -8,7 +8,9 @@ import {
   deletePatientApi,
   createVisitApi,
   getDoctorsApi,
-  checkPatientPhoneApi
+  checkPatientPhoneApi,
+  addPatientChargeApi,
+  getServicesApi
 } from '../../api/endpoints.js';
 import {
   Users,
@@ -97,6 +99,16 @@ const PatientList = () => {
   const [selectedPatient, setSelectedPatient] = useState(null);
   const [newlyRegisteredPatient, setNewlyRegisteredPatient] = useState(null);
 
+  // Charge state
+  const [chargePatient, setChargePatient] = useState(null);
+  const [chargeServices, setChargeServices] = useState([]);
+  const [chargeForm, setChargeForm] = useState({
+    service_id: '', service_name: '', description: '', price: '', quantity: 1, item_type: 'Treatment'
+  });
+  const [chargeSubmitting, setChargeSubmitting] = useState(false);
+  const [chargeError, setChargeError] = useState('');
+  const [chargeSuccess, setChargeSuccess] = useState('');
+
   // Edit & delete
   const [editingPatient, setEditingPatient] = useState(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState(null);
@@ -176,6 +188,51 @@ const PatientList = () => {
     setPhoneStatus(null);
     setPhoneMsg('');
     setExistingPatient(null);
+    setChargePatient(null);
+    setChargeError('');
+    setChargeSuccess('');
+  };
+
+  const openCharge = async (patient) => {
+    setChargePatient(patient);
+    setChargeForm({ service_id: '', service_name: '', description: '', price: '', quantity: 1, item_type: 'Treatment' });
+    setChargeError('');
+    setChargeSuccess('');
+    try {
+      const res = await getServicesApi({ limit: 200 });
+      setChargeServices(res.data?.data?.filter(s => s.status === 'Active') || []);
+    } catch { setChargeServices([]); }
+    setPanelMode('charge');
+  };
+
+  const handleChargeSubmit = async (e) => {
+    e.preventDefault();
+    if (!chargeForm.service_name && !chargeForm.service_id) {
+      setChargeError('Please select a service from catalog or enter a service name.');
+      return;
+    }
+    if (!chargeForm.price || Number(chargeForm.price) <= 0) {
+      setChargeError('Please enter a valid cost greater than 0.');
+      return;
+    }
+    setChargeSubmitting(true);
+    setChargeError('');
+    try {
+      await addPatientChargeApi(chargePatient._id, {
+        service_id: chargeForm.service_id || undefined,
+        service_name: chargeForm.service_name,
+        description: chargeForm.description || chargeForm.service_name,
+        price: Number(chargeForm.price),
+        quantity: Number(chargeForm.quantity) || 1,
+        item_type: chargeForm.item_type
+      });
+      // Redirect straight to Financial Summary tab — no redundant success panel
+      navigate(`/patients/${chargePatient._id}?tab=billing`);
+    } catch (err) {
+      setChargeError(err.response?.data?.message || 'Error adding charge. Please try again.');
+    } finally {
+      setChargeSubmitting(false);
+    }
   };
 
   const openRegister = () => {
@@ -521,6 +578,12 @@ const PatientList = () => {
                                   + New Visit
                                 </button>
                                 <button
+                                  onClick={() => openCharge(p)}
+                                  className="px-2.5 py-1 bg-emerald-50 hover:bg-emerald-600 hover:text-white font-semibold text-emerald-700 rounded-md transition text-xs shadow-2xs cursor-pointer"
+                                >
+                                  + Charge
+                                </button>
+                                <button
                                   onClick={() => navigate(`/patients/${p._id}`)}
                                   className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 font-semibold text-slate-700 rounded-md transition text-xs cursor-pointer"
                                 >
@@ -686,7 +749,7 @@ const PatientList = () => {
 
                   <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-blue-50 text-blue-700 text-[11px] font-bold rounded-full border border-blue-100">
                     <Sparkles className="w-3 h-3 text-blue-500" />
-                    <span>{panelMode === 'edit' ? 'Edit Mode' : panelMode === 'visit' ? 'Queue Visit' : 'Patient Registration'}</span>
+                    <span>{panelMode === 'edit' ? 'Edit Mode' : panelMode === 'visit' ? 'Queue Visit' : panelMode === 'charge' ? 'Add Charge' : 'Patient Registration'}</span>
                   </div>
 
                   <button
@@ -701,9 +764,11 @@ const PatientList = () => {
 
                 {/* Centered Icon Badge & Heading */}
                 <div className="text-center mb-5">
-                  <div className={`w-12 h-12 rounded-2xl flex items-center justify-center mx-auto mb-2.5 border shadow-2xs ${panelMode === 'edit' ? 'bg-amber-50 text-amber-600 border-amber-200' : 'bg-blue-50 text-blue-600 border-blue-200'}`}>
+                  <div className={`w-12 h-12 rounded-2xl flex items-center justify-center mx-auto mb-2.5 border shadow-2xs ${panelMode === 'edit' ? 'bg-amber-50 text-amber-600 border-amber-200' : panelMode === 'charge' ? 'bg-emerald-50 text-emerald-600 border-emerald-200' : 'bg-blue-50 text-blue-600 border-blue-200'}`}>
                     {panelMode === 'edit' ? (
                       <Edit2 className="w-5 h-5" />
+                    ) : panelMode === 'charge' ? (
+                      <DollarSign className="w-5 h-5 text-emerald-600" />
                     ) : (
                       <UserPlus className="w-5 h-5 text-blue-600" />
                     )}
@@ -713,11 +778,13 @@ const PatientList = () => {
                     {panelMode === 'register' && 'Register New Patient'}
                     {panelMode === 'edit' && `Edit Patient: ${editingPatient?.name}`}
                     {panelMode === 'visit' && 'New Patient Visit Check-In'}
+                    {panelMode === 'charge' && `Add Charge: ${chargePatient?.name}`}
                   </h2>
                   <p className="text-xs text-slate-400 mt-1">
                     {panelMode === 'register' && 'Fill in the details below to register a new dental patient.'}
                     {panelMode === 'edit' && `Update the information for ${editingPatient?.patient_number || 'this patient'}.`}
                     {panelMode === 'visit' && `Assign doctor and queue for ${selectedPatient?.name || 'patient'}.`}
+                    {panelMode === 'charge' && `Select a service and enter cost to add to financial summary.`}
                   </p>
                 </div>
 
@@ -727,6 +794,173 @@ const PatientList = () => {
                     <AlertCircle className="w-4 h-4 shrink-0" />
                     <span>{formError}</span>
                   </div>
+                )}
+
+                {/* ════ CHARGE FORM ════ */}
+                {panelMode === 'charge' && chargePatient && (
+                  <form onSubmit={handleChargeSubmit} className="space-y-4 text-xs">
+                    {/* Patient info strip */}
+                    <div className="bg-blue-50 p-3 rounded-xl border border-blue-100 flex justify-between items-center">
+                      <div>
+                        <span className="text-[10px] font-bold text-blue-500 uppercase block">Adding Charge For</span>
+                        <span className="font-black text-slate-900">{chargePatient.name}</span>
+                        <span className="text-[11px] text-slate-400 font-mono block">{chargePatient.patient_number}</span>
+                      </div>
+                      <span className="px-2.5 py-1 bg-emerald-100 text-emerald-800 font-bold text-[11px] rounded-xl border border-emerald-200">
+                        Financial Charge Entry
+                      </span>
+                    </div>
+
+                    {chargeError && (
+                      <div className="flex items-center gap-2 p-2.5 bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold rounded-xl">
+                        <AlertCircle className="w-4 h-4 shrink-0" />
+                        <span>{chargeError}</span>
+                      </div>
+                    )}
+                    {chargeSuccess && (
+                      <div className="flex items-center gap-2 p-2.5 bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold rounded-xl">
+                        <CheckCircle2 className="w-4 h-4 shrink-0" />
+                        <span>{chargeSuccess}</span>
+                      </div>
+                    )}
+
+                    {/* Step 1: Select or enter service */}
+                    <div className="bg-slate-50/60 rounded-2xl p-4 border border-slate-200/60 space-y-3">
+                      <div className="flex items-center gap-2 pb-2 border-b border-slate-200/60">
+                        <div className="w-6 h-6 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-xs">1</div>
+                        <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wide">Select or Enter Service</h3>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 mb-1.5">Service from Catalog</label>
+                        <select
+                          value={chargeForm.service_id}
+                          onChange={(e) => {
+                            const sel = chargeServices.find(s => s._id === e.target.value);
+                            setChargeForm(f => ({
+                              ...f,
+                              service_id: e.target.value,
+                              service_name: sel?.service_name || f.service_name,
+                              price: sel?.price ? String(sel.price) : f.price
+                            }));
+                          }}
+                          className="w-full p-2.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:border-blue-500 cursor-pointer"
+                        >
+                          <option value="">-- Select from Catalog (Optional) --</option>
+                          {chargeServices.map(s => (
+                            <option key={s._id} value={s._id}>{s.service_name} — {s.category}</option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 mb-1.5">Service Name <span className="text-rose-500">*</span></label>
+                        <input
+                          type="text"
+                          value={chargeForm.service_name}
+                          onChange={(e) => setChargeForm(f => ({ ...f, service_name: e.target.value }))}
+                          placeholder="e.g. Root Canal, Consultation, X-Ray..."
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 bg-white transition font-medium"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 mb-1.5">Charge Type</label>
+                        <select
+                          value={chargeForm.item_type}
+                          onChange={(e) => setChargeForm(f => ({ ...f, item_type: e.target.value }))}
+                          className="w-full p-2.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:border-blue-500 cursor-pointer"
+                        >
+                          <option value="Treatment">Treatment</option>
+                          <option value="Consultation">Consultation</option>
+                          <option value="LabTest">Lab Test</option>
+                          <option value="Pharmacy">Pharmacy</option>
+                          <option value="X-Ray">X-Ray</option>
+                          <option value="Other">Other</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    {/* Step 2: Enter cost */}
+                    <div className="bg-slate-50/60 rounded-2xl p-4 border border-slate-200/60 space-y-3">
+                      <div className="flex items-center gap-2 pb-2 border-b border-slate-200/60">
+                        <div className="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-xs">2</div>
+                        <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wide">Enter Cost</h3>
+                      </div>
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-xs font-bold text-slate-700 mb-1.5">Unit Price <span className="text-rose-500">*</span></label>
+                          <div className="relative">
+                            <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+                            <input
+                              type="number"
+                              min="0.01"
+                              step="0.01"
+                              value={chargeForm.price}
+                              onChange={(e) => setChargeForm(f => ({ ...f, price: e.target.value }))}
+                              placeholder="0.00"
+                              className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-800 font-mono font-bold focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 bg-white transition"
+                            />
+                          </div>
+                        </div>
+                        <div>
+                          <label className="block text-xs font-bold text-slate-700 mb-1.5">Quantity</label>
+                          <input
+                            type="number"
+                            min="1"
+                            value={chargeForm.quantity}
+                            onChange={(e) => setChargeForm(f => ({ ...f, quantity: e.target.value }))}
+                            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-800 font-mono font-bold focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 bg-white transition"
+                          />
+                        </div>
+                      </div>
+                      {chargeForm.price && Number(chargeForm.price) > 0 && (
+                        <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl flex justify-between items-center">
+                          <span className="text-xs font-bold text-emerald-800">Total Charge to Financial Summary:</span>
+                          <span className="font-mono font-black text-emerald-700 text-sm">
+                            ${(Number(chargeForm.price) * (Number(chargeForm.quantity) || 1)).toFixed(2)}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Step 3: Confirm strip */}
+                    <div className="bg-slate-900 p-4 rounded-2xl text-white space-y-1">
+                      <div className="flex items-center gap-2 text-xs text-slate-300">
+                        <div className="w-6 h-6 rounded-lg bg-white/10 flex items-center justify-center font-bold text-xs">3</div>
+                        <span className="font-bold uppercase tracking-wide">Add to Financial Summary</span>
+                      </div>
+                      <p className="text-[11px] text-slate-400 pl-8">This charge will be added to {chargePatient.name}'s billing ledger and will appear in their Financial Summary &amp; Receipts tab.</p>
+                    </div>
+
+                    <div className="flex justify-between items-center pt-2 border-t border-slate-100">
+                      {chargeSuccess ? (
+                        <button
+                          type="button"
+                          onClick={() => { setChargeSuccess(''); setChargeForm({ service_id: '', service_name: '', description: '', price: '', quantity: 1, item_type: 'Treatment' }); }}
+                          className="px-4 py-2 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold rounded-xl text-xs cursor-pointer transition"
+                        >
+                          + Add Another Charge
+                        </button>
+                      ) : <div />}
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          onClick={closePanel}
+                          className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs transition cursor-pointer"
+                        >
+                          Close
+                        </button>
+                        {!chargeSuccess && (
+                          <button
+                            type="submit"
+                            disabled={chargeSubmitting}
+                            className="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-xs rounded-xl shadow-sm transition cursor-pointer disabled:opacity-50 flex items-center gap-2"
+                          >
+                            <DollarSign className="w-4 h-4" />
+                            {chargeSubmitting ? 'Adding...' : 'Add Charge to Financial Summary'}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </form>
                 )}
 
                 {/* ════ REGISTRATION FORM ════ */}

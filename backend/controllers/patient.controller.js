@@ -9,8 +9,9 @@ import Followup from '../models/Followup.js';
 import Appointment from '../models/Appointment.js';
 import LabRequest from '../models/LabRequest.js';
 import Prescription from '../models/Prescription.js';
+import DentalService from '../models/DentalService.js';
 import User from '../models/User.js';
-import { generatePatientNumber } from '../utils/generateId.js';
+import { generatePatientNumber, generateInvoiceNumber } from '../utils/generateId.js';
 import { logAudit } from '../middleware/audit.js';
 import { getDoctorAssignedPatientIds, isPatientAssignedToDoctor } from '../utils/doctorScope.js';
 
@@ -255,7 +256,11 @@ export const getPatientHistory = async (req, res, next) => {
       Visit.find({ patient_id: patientId, tenant_id: req.tenantId }).populate('doctor_id', 'full_name username').sort({ visit_date: -1 }),
       Consultation.find({ patient_id: patientId, tenant_id: req.tenantId }).populate('doctor_id', 'full_name').sort({ consultation_date: -1 }),
       Treatment.find({ patient_id: patientId, tenant_id: req.tenantId }).populate('doctor_id', 'full_name').populate('service_id').sort({ treatment_date: -1 }),
-      LabResult.find({ patient_id: patientId, tenant_id: req.tenantId }).populate('doctor_id', 'full_name').sort({ result_date: -1 }),
+      LabResult.find({ patient_id: patientId, tenant_id: req.tenantId })
+        .populate('doctor_id', 'full_name username')
+        .populate('request_id', 'request_number reason')
+        .populate('visit_id', 'visit_number visit_date')
+        .sort({ result_date: -1 }),
       Invoice.find({ patient_id: patientId, tenant_id: req.tenantId })
         .populate('doctor_id', 'full_name username specialization')
         .populate({ path: 'visit_id', select: 'visit_number doctor_id' })
@@ -320,6 +325,82 @@ export const deletePatient = async (req, res, next) => {
     res.json({
       success: true,
       message: `Patient ${patient.name} (${patient.patient_number}) and all associated records deleted successfully.`
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// ─── Add Ad-hoc Charge to Patient Financial Summary ───────────────────────────
+export const addPatientCharge = async (req, res, next) => {
+  try {
+    const { service_id, service_name, description, price, quantity = 1, item_type = 'Treatment' } = req.body;
+    const patientId = req.params.id;
+
+    const patient = await Patient.findOne({ _id: patientId, tenant_id: req.tenantId });
+    if (!patient) return res.status(404).json({ success: false, message: 'Patient not found' });
+
+    // Optionally resolve service from catalog
+    const service = service_id
+      ? await DentalService.findOne({ _id: service_id, tenant_id: req.tenantId }).catch(() => null)
+      : null;
+
+    const resolvedName = (service_name && service_name.trim()) || service?.service_name || 'Dental Service';
+    const resolvedDesc = description || resolvedName;
+    const unitPrice = Number(price) || service?.price || 0;
+    const qty = Math.max(1, Number(quantity) || 1);
+    const totalPrice = unitPrice * qty;
+
+    if (unitPrice <= 0) {
+      return res.status(400).json({ success: false, message: 'Price must be greater than 0' });
+    }
+
+    // Always create a new standalone invoice per charge (each charge gets its own invoice)
+    const invoice_number = await generateInvoiceNumber(req.tenantId);
+    let invoice = await Invoice.create({
+      tenant_id: req.tenantId,
+      invoice_number,
+      patient_id: patientId,
+      doctor_id: req.user._id,
+      visit_id: null,
+      items: [],
+      subtotal: 0,
+      total_amount: 0,
+      paid_amount: 0,
+      balance: 0,
+      discount: 0,
+      status: 'Unpaid'
+    });
+
+    invoice.items.push({
+      item_type,
+      reference_id: service?._id || undefined,
+      description: resolvedDesc,
+      quantity: qty,
+      unit_price: unitPrice,
+      total_price: totalPrice,
+      paid_status: 'Unpaid'
+    });
+
+    invoice.subtotal = invoice.items.reduce((acc, i) => acc + i.total_price, 0);
+    invoice.total_amount = Math.max(0, invoice.subtotal - (invoice.discount || 0));
+    invoice.balance = Math.max(0, invoice.total_amount - (invoice.paid_amount || 0));
+    invoice.status = invoice.balance > 0 ? (invoice.paid_amount > 0 ? 'Partially Paid' : 'Unpaid') : 'Paid';
+    await invoice.save();
+
+    await logAudit({
+      user: req.user,
+      tenant_id: req.tenantId,
+      action: 'ADD_PATIENT_CHARGE',
+      entity: 'Invoice',
+      entity_id: invoice._id,
+      details: { patient_id: patientId, service: resolvedName, price: totalPrice }
+    });
+
+    res.status(201).json({
+      success: true,
+      message: 'Charge added to financial summary',
+      data: invoice
     });
   } catch (error) {
     next(error);

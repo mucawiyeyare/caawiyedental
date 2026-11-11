@@ -15,6 +15,7 @@ export const getPatientHistoryApi = (id) => api.get(`/patients/${id}/history`);
 export const createPatientApi = (data) => api.post('/patients', data);
 export const updatePatientApi = (id, data) => api.put(`/patients/${id}`, data);
 export const deletePatientApi = (id) => api.delete(`/patients/${id}`);
+export const addPatientChargeApi = (id, data) => api.post(`/patients/${id}/charge`, data);
 
 // Visits
 export const getVisitsApi = (params) => api.get('/visits', { params });

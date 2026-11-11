@@ -10,7 +10,7 @@ const treatmentSchema = new mongoose.Schema({
   visit_id: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Visit',
-    required: true
+    required: false
   },
   patient_id: {
     type: mongoose.Schema.Types.ObjectId,
@@ -20,12 +20,12 @@ const treatmentSchema = new mongoose.Schema({
   doctor_id: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
-    required: true
+    required: false
   },
   service_id: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'DentalService',
-    required: true
+    required: false
   },
   service_name: {
     type: String

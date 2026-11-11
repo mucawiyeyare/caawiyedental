@@ -39,6 +39,7 @@ export const createTreatment = async (req, res, next) => {
       visit_id,
       patient_id,
       service_id,
+      service_name,
       tooth_number,
       tooth_numbers,
       diagnosis,
@@ -50,12 +51,15 @@ export const createTreatment = async (req, res, next) => {
       followup_instructions
     } = req.body;
 
-    const visit = await Visit.findOne({ _id: visit_id, tenant_id: req.tenantId });
-    if (!visit) {
+    const visit = visit_id ? await Visit.findOne({ _id: visit_id, tenant_id: req.tenantId }) : null;
+    if (visit_id && !visit) {
       return res.status(404).json({ success: false, message: 'Visit not found' });
     }
 
-    const service = await DentalService.findOne({ _id: service_id, tenant_id: req.tenantId });
+    const service = service_id
+      ? await DentalService.findOne({ _id: service_id, tenant_id: req.tenantId }).catch(() => null)
+      : null;
+    const resolvedServiceName = (service_name && service_name.trim()) || service?.service_name || 'Dental Procedure';
     const servicePrice = price !== undefined ? Number(price) : (service?.price || 0);
 
     const teethTarget = tooth_numbers && Array.isArray(tooth_numbers)
@@ -64,11 +68,11 @@ export const createTreatment = async (req, res, next) => {
 
     const treatment = await Treatment.create({
       tenant_id: req.tenantId,
-      visit_id,
-      patient_id: patient_id || visit.patient_id,
+      visit_id: visit?._id,
+      patient_id: patient_id || visit?.patient_id,
       doctor_id: req.user._id,
-      service_id,
-      service_name: service?.service_name || 'Dental Procedure',
+      service_id: service?._id || undefined,
+      service_name: resolvedServiceName,
       tooth_number: teethTarget,
       diagnosis: diagnosis || '',
       procedure_details: procedure_details || '',
@@ -82,25 +86,26 @@ export const createTreatment = async (req, res, next) => {
     if (followup_date) {
       await Followup.create({
         tenant_id: req.tenantId,
-        patient_id: visit.patient_id,
-        visit_id: visit._id,
+        patient_id: patient_id || visit?.patient_id,
+        visit_id: visit?._id,
         doctor_id: req.user._id,
         followup_date: new Date(followup_date),
-        reason: `Follow-up for ${service?.service_name || 'Treatment'} (Teeth: ${teethTarget})`,
+        reason: `Follow-up for ${resolvedServiceName} (Teeth: ${teethTarget})`,
         instructions: followup_instructions || 'Check healing and restoration integrity.',
         status: 'Pending'
       });
     }
 
     // Attach item to Visit Invoice
-    let invoice = await Invoice.findOne({ visit_id: visit._id, tenant_id: req.tenantId });
+    let invoice = visit ? await Invoice.findOne({ visit_id: visit._id, tenant_id: req.tenantId }) : null;
     if (!invoice) {
       const invoice_number = await generateInvoiceNumber(req.tenantId);
       invoice = await Invoice.create({
         tenant_id: req.tenantId,
         invoice_number,
-        patient_id: visit.patient_id,
-        visit_id: visit._id,
+        patient_id: patient_id || visit?.patient_id,
+        doctor_id: visit?.doctor_id || req.user._id,
+        visit_id: visit?._id,
         items: [],
         subtotal: 0,
         total_amount: 0,
@@ -114,7 +119,7 @@ export const createTreatment = async (req, res, next) => {
     invoice.items.push({
       item_type: 'Treatment',
       reference_id: treatment._id,
-      description: `${service?.service_name || 'Dental Procedure'} (Tooth: ${teethTarget})`,
+      description: `${resolvedServiceName} (Tooth: ${teethTarget})`,
       quantity: 1,
       unit_price: servicePrice,
       total_price: servicePrice,
@@ -137,14 +142,16 @@ export const createTreatment = async (req, res, next) => {
     await invoice.save();
 
     // Update visit status
-    visit.status = 'Payment Pending';
-    visit.status_history.push({
-      status: 'Payment Pending',
-      changed_by: req.user._id,
-      changed_at: new Date(),
-      notes: `Treatment completed: ${service?.service_name || 'Procedure'} on ${teethTarget}`
-    });
-    await visit.save();
+    if (visit) {
+      visit.status = 'Payment Pending';
+      visit.status_history.push({
+        status: 'Payment Pending',
+        changed_by: req.user._id,
+        changed_at: new Date(),
+        notes: `Treatment completed: ${resolvedServiceName} on ${teethTarget}`
+      });
+      await visit.save();
+    }
 
     await logAudit({
       user: req.user,
@@ -152,7 +159,7 @@ export const createTreatment = async (req, res, next) => {
       action: 'RECORD_TREATMENT',
       entity: 'Treatment',
       entity_id: treatment._id,
-      details: { service_name: service?.service_name, tooth: tooth_number, price: servicePrice }
+      details: { service_name: resolvedServiceName, tooth: tooth_number, price: servicePrice }
     });
 
     const populated = await Treatment.findOne({ _id: treatment._id, tenant_id: req.tenantId })

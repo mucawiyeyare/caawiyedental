@@ -3,6 +3,7 @@ import dotenv from 'dotenv';
 import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
+import { fileURLToPath } from 'url';
 import connectDB from './config/db.js';
 import errorHandler from './middleware/errorHandler.js';
 
@@ -32,7 +33,10 @@ import expenseRoutes from './routes/expense.routes.js';
 // SODMAS Super Admin Routes
 import superAdminRoutes from './routes/superAdmin.routes.js';
 
-dotenv.config();
+// Always read the backend environment file, regardless of the directory used
+// to launch `node backend/server.js`. This keeps the JWT secret and database
+// configuration stable between `npm run dev` and root-level starts.
+dotenv.config({ path: fileURLToPath(new URL('./.env', import.meta.url)) });
 
 const app = express();
 
