@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { getClinicDetails } from '../../utils/clinicInfo.js';
 import { getDailyIncomeApi } from '../../api/endpoints.js';
 import StatusBadge from '../../components/ui/StatusBadge.jsx';
 import {
@@ -24,7 +25,8 @@ import {
 } from 'lucide-react';
 
 const DailyIncome = () => {
-  const { tenant } = useAuth();
+  const { tenant, user } = useAuth();
+  const clinic = getClinicDetails(tenant, user);
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -167,8 +169,11 @@ const DailyIncome = () => {
 
       {/* Printable Clinic Banner */}
       <div className="hidden print:block text-center pb-4 border-b-2 border-slate-900 mb-6 space-y-1">
-        <h2 className="text-xl font-black uppercase text-slate-900">{tenant?.display_name || tenant?.name || 'SNAB DENTAL MS'}</h2>
-        <p className="text-xs font-bold text-slate-600 uppercase">Daily Income & Financial Settlement Report</p>
+        <h2 className="text-xl font-black uppercase text-slate-900">{clinic.name}</h2>
+        <p className="text-xs font-bold text-slate-600 uppercase">{clinic.tagline || 'Daily Income & Financial Settlement Report'}</p>
+        {clinic.contactLine && (
+          <p className="text-[11px] font-mono text-slate-600">{clinic.contactLine}</p>
+        )}
         <p className="text-[11px] font-mono text-slate-500">Date: {data?.formatted_date || selectedDate} • Printed on: {new Date().toLocaleString()}</p>
       </div>
 

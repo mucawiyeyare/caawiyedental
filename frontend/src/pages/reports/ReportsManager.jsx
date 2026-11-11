@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { getClinicDetails } from '../../utils/clinicInfo.js';
 import {
   getDashboardStatsApi,
   getFinancialSummaryApi,
@@ -42,7 +43,8 @@ const safeNum = (val, decimals = 2) => {
 };
 
 const ReportsManager = () => {
-  const { tenant } = useAuth();
+  const { tenant, user } = useAuth();
+  const clinic = getClinicDetails(tenant, user);
   const [activeTab, setActiveTab] = useState('monthly'); // 'monthly' | 'yearly' | 'executive' | 'treatments' | 'medications'
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
   const [loading, setLoading] = useState(true);
@@ -152,8 +154,11 @@ const ReportsManager = () => {
 
       {/* ── Printable Report Header ── */}
       <div className="hidden print:block text-center pb-4 border-b-2 border-slate-900 mb-6 space-y-1">
-        <h2 className="text-xl font-black uppercase text-slate-900">{tenant?.display_name || tenant?.name || 'SNAB DENTAL MS'}</h2>
-        <p className="text-xs font-bold text-slate-600 uppercase">Executive Financial & Clinical Analytics Report ({selectedYear})</p>
+        <h2 className="text-xl font-black uppercase text-slate-900">{clinic.name}</h2>
+        <p className="text-xs font-bold text-slate-600 uppercase">{clinic.tagline || 'Executive Financial & Clinical Analytics Report'} ({selectedYear})</p>
+        {clinic.contactLine && (
+          <p className="text-[11px] font-mono text-slate-600">{clinic.contactLine}</p>
+        )}
         <p className="text-[10px] font-mono text-slate-400">Generated on: {new Date().toLocaleString()} • Net Income = Collected Revenue - Total Expenses</p>
       </div>
 

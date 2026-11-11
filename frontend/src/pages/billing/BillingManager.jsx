@@ -12,6 +12,7 @@ import Modal from '../../components/ui/Modal.jsx';
 import ReceiptModal from '../../components/ui/ReceiptModal.jsx';
 import ConsultationTokenModal from '../../components/ui/ConsultationTokenModal.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { getClinicDetails } from '../../utils/clinicInfo.js';
 import {
   CreditCard,
   Search,
@@ -42,9 +43,11 @@ import {
 } from 'lucide-react';
 
 const BillingManager = () => {
-  const { user } = useAuth();
+  const { user, tenant } = useAuth();
   const isAdmin = user?.role === 'Admin';
-  const isCashier = user?.role === 'Receptionist/Cashier' || isAdmin;
+  const isStrictCashier = user?.role === 'Receptionist/Cashier' || user?.role === 'Cashier' || user?.role === 'Receptionist';
+  const isCashier = isStrictCashier || isAdmin;
+  const clinic = getClinicDetails(tenant, user);
 
   const [invoices, setInvoices] = useState([]);
   const [todayCollected, setTodayCollected] = useState(0);
@@ -117,6 +120,13 @@ const BillingManager = () => {
   // Accurate aggregate totals for all invoices
   const totalInvoiced = invoices.reduce((sum, inv) => sum + (Number(inv.total_amount) || 0), 0);
   const totalOutstanding = invoices.reduce((sum, inv) => sum + (Number(inv.balance) || 0), 0);
+
+  // Today's scoped metrics for Cashier & Receptionist
+  const startOfToday = new Date();
+  startOfToday.setHours(0, 0, 0, 0);
+  const todayInvoices = invoices.filter((inv) => new Date(inv.createdAt) >= startOfToday);
+  const todayInvoiced = todayInvoices.reduce((sum, inv) => sum + (Number(inv.total_amount) || 0), 0);
+  const todayOutstanding = todayInvoices.reduce((sum, inv) => sum + (Number(inv.balance) || 0), 0);
 
   const [cashierDiscount, setCashierDiscount] = useState(0);
 
@@ -270,9 +280,9 @@ const BillingManager = () => {
 
     const patient = inv.patient_id || {};
     const doctorName = formatDoctorName(inv.doctor_id);
-    const clinicName = user?.clinic?.name || user?.tenant?.name || 'SNAB DENTAL CLINIC';
-    const clinicAddress = user?.clinic?.address || 'Mogadishu Main Road, Isgoyska Howlwadaag, Somalia';
-    const clinicPhone = user?.clinic?.phone || '+252 61 2339093';
+    const clinicName = clinic.name;
+    const clinicAddress = clinic.contactLine || clinic.address || '';
+    const clinicPhone = clinic.phone || '';
     const items = inv.items || [];
     const subtotal = Number(inv.subtotal || inv.total_amount || 0);
     const discount = Number(inv.discount || 0);
@@ -421,9 +431,9 @@ const BillingManager = () => {
       return;
     }
 
-    const clinicName = user?.clinic?.name || user?.tenant?.name || 'SNAB DENTAL CLINIC';
-    const clinicAddress = user?.clinic?.address || 'Mogadishu Main Road, Isgoyska Howlwadaag, Somalia';
-    const clinicPhone = user?.clinic?.phone || '+252 61 2339093';
+    const clinicName = clinic.name;
+    const clinicAddress = clinic.contactLine || clinic.address || '';
+    const clinicPhone = clinic.phone || '';
 
     const printWindow = window.open('', '_blank', 'width=950,height=900');
     if (!printWindow) {
@@ -600,23 +610,23 @@ const BillingManager = () => {
         </div>
       </div>
 
-      {/* ── 3 Summary KPI Cards — ALL INVOICES + TODAY'S COLLECTED INCOME ── */}
+      {/* ── 3 Summary KPI Cards ── */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         
-        {/* TOTAL INVOICED */}
+        {/* CARD 1: INVOICED */}
         <div className="p-5 sm:p-6 bg-white border border-slate-100 rounded-3xl shadow-2xs space-y-1.5">
           <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-            TOTAL INVOICED
+            {isStrictCashier ? 'TODAY BILLED / INVOICED' : 'TOTAL INVOICED'}
           </span>
           <p className="text-2xl sm:text-3xl font-black text-slate-900 font-mono">
-            ${totalInvoiced.toFixed(2)}
+            ${(isStrictCashier ? todayInvoiced : totalInvoiced).toFixed(2)}
           </p>
           <span className="text-xs text-slate-400 font-medium block">
-            {invoices.length} invoices generated
+            {isStrictCashier ? `${todayInvoices.length} invoices generated today` : `${invoices.length} total invoices generated`}
           </span>
         </div>
 
-        {/* TOTAL COLLECTED: TODAY */}
+        {/* CARD 2: TODAY COLLECTED */}
         <div className="p-5 sm:p-6 bg-white border border-slate-100 rounded-3xl shadow-2xs space-y-1.5">
           <div className="flex justify-between items-center">
             <span className="text-[11px] font-bold text-emerald-700 uppercase tracking-wider">
@@ -634,16 +644,16 @@ const BillingManager = () => {
           </span>
         </div>
 
-        {/* OUTSTANDING BALANCES */}
+        {/* CARD 3: OUTSTANDING BALANCES */}
         <div className="p-5 sm:p-6 bg-white border border-slate-100 rounded-3xl shadow-2xs space-y-1.5">
           <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-            OUTSTANDING BALANCES
+            {isStrictCashier ? 'TODAY PENDING' : 'OUTSTANDING BALANCES'}
           </span>
           <p className="text-2xl sm:text-3xl font-black text-rose-600 font-mono">
-            ${totalOutstanding.toFixed(2)}
+            ${(isStrictCashier ? todayOutstanding : totalOutstanding).toFixed(2)}
           </p>
           <span className="text-xs text-rose-600 font-bold block">
-            Pending Payment
+            {isStrictCashier ? 'Uncollected balance today' : 'Pending Payment'}
           </span>
         </div>
 
@@ -1102,9 +1112,11 @@ const BillingManager = () => {
           
           {/* Clinic Print Header */}
           <div className="text-center pb-3 border-b-2 border-blue-600 space-y-1">
-            <h2 className="text-lg font-black text-slate-900 uppercase">{user?.clinic?.name || user?.tenant?.name || 'SNAB DENTAL MS'}</h2>
-            <p className="text-[10px] text-amber-600 font-bold uppercase">Official Patient Billing Statement</p>
-            <p className="text-[10px] text-slate-400 font-mono">Mogadishu Main Road, Isgoyska howalwadaag, Somalia • Tel: +252 61 2339093</p>
+            <h2 className="text-lg font-black text-slate-900 uppercase">{clinic.name}</h2>
+            <p className="text-[10px] text-amber-600 font-bold uppercase">{clinic.tagline || 'Official Patient Billing Statement'}</p>
+            {clinic.contactLine && (
+              <p className="text-[10px] text-slate-500 font-mono">{clinic.contactLine}</p>
+            )}
           </div>
 
           {/* Invoice Summary Box */}

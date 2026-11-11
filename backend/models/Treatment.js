@@ -31,8 +31,8 @@ const treatmentSchema = new mongoose.Schema({
     type: String
   },
   tooth_number: {
-    type: String, // e.g. '18', '24', 'Upper Arch', 'General / Full Mouth'
-    default: 'Full Mouth'
+    type: String, // e.g. '#14', '26', 'Upper Arch', or empty/null
+    default: ''
   },
   diagnosis: {
     type: String,

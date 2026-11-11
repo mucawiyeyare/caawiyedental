@@ -1,15 +1,17 @@
 import React from 'react';
 import { Printer, Calendar, Clock, User, Stethoscope, Phone, MapPin, X, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { getClinicDetails } from '../../utils/clinicInfo.js';
 
 const AppointmentSlipModal = ({ isOpen, onClose, appointment }) => {
-  const { tenant } = useAuth();
+  const { tenant, user } = useAuth();
   if (!isOpen || !appointment) return null;
 
-  const clinicName = tenant?.display_name || tenant?.name || 'SODMAS Dental Clinic';
-  const clinicAddress = tenant?.address || 'Mogadishu Main Road, Hodan District';
-  const clinicPhone = tenant?.phone || '+252 61 5000000';
-  const clinicLogo = tenant?.logo || '/logo.png';
+  const clinic = getClinicDetails(tenant, user);
+  const clinicName = clinic.name;
+  const clinicAddress = clinic.contactLine || clinic.address || 'Dental Clinic';
+  const clinicPhone = clinic.phone || '';
+  const clinicLogo = clinic.logo;
 
   const patient = appointment.patient_id || {};
   const doctor = appointment.doctor_id || {};
@@ -69,7 +71,7 @@ const AppointmentSlipModal = ({ isOpen, onClose, appointment }) => {
   <div class="header">
     <div class="clinic-title">${clinicName}</div>
     <div class="clinic-sub">Patient Appointment Slip</div>
-    <div class="clinic-contact">${clinicAddress} • Tel: ${clinicPhone}</div>
+    <div class="clinic-contact">${clinicAddress}</div>
   </div>
 
   <div class="badge-box">
@@ -151,7 +153,7 @@ const AppointmentSlipModal = ({ isOpen, onClose, appointment }) => {
               <h3 className="font-extrabold text-sm sm:text-base text-slate-900 dark:text-white">
                 Patient Appointment Slip
               </h3>
-              <p className="text-[11px] text-slate-400">SODMAS Dental Clinic official scheduling voucher</p>
+              <p className="text-[11px] text-slate-400">{clinicName} official scheduling voucher</p>
             </div>
           </div>
           <button

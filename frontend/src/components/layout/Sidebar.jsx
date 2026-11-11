@@ -148,7 +148,7 @@ const Sidebar = ({ isOpen, onClose, onOpenProfile, isCollapsed = false }) => {
         { label: 'Reports & Analytics', path: '/reports', icon: FileBarChart, feature: 'reports' },
         { label: 'Settings', path: '/settings', icon: Settings, feature: 'settings' }
       ];
-    } else if (role === 'Receptionist/Cashier') {
+    } else if (role === 'Receptionist/Cashier' || role === 'Cashier' || role === 'Receptionist') {
       allLinks = [
         { label: 'Dashboard', path: '/dashboard', icon: LayoutGrid },
         { label: 'Patients & History', path: '/patients', icon: Users, feature: 'patients' },
@@ -158,8 +158,7 @@ const Sidebar = ({ isOpen, onClose, onOpenProfile, isCollapsed = false }) => {
         { label: 'Billing & Invoices', path: '/billing', icon: CreditCard, feature: 'billing', badge: badgeCounts.billing },
         { label: 'Cashier & Receipts', path: '/payments', icon: Receipt, feature: 'payments' },
         { label: 'Pharmacy & Medicines', path: '/pharmacy', icon: Pill, feature: 'pharmacy' },
-        { label: 'Laboratory', path: '/lab', icon: TestTube2, feature: 'lab' },
-        { label: 'Reports & Analytics', path: '/reports', icon: FileBarChart, feature: 'reports' }
+        { label: 'Laboratory', path: '/lab', icon: TestTube2, feature: 'lab' }
       ];
     } else {
       // Clinic Administrator

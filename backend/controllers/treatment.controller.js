@@ -64,7 +64,7 @@ export const createTreatment = async (req, res, next) => {
 
     const teethTarget = tooth_numbers && Array.isArray(tooth_numbers)
       ? tooth_numbers.join(', ')
-      : (tooth_number || 'Full Mouth');
+      : (tooth_number ? tooth_number.trim() : '');
 
     const treatment = await Treatment.create({
       tenant_id: req.tenantId,

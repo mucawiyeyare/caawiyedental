@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { getClinicDetails } from '../../utils/clinicInfo.js';
 import {
   getMedicinesApi,
   createMedicineApi,
@@ -126,7 +127,8 @@ const FOOD_RELATIONS = [
 ];
 
 const PharmacyManager = () => {
-  const { user } = useAuth();
+  const { user, tenant } = useAuth();
+  const clinic = getClinicDetails(tenant, user);
   const isAdmin = user?.role === 'Admin';
   const isDoctor = user?.role === 'Doctor' || isAdmin;
   const isCashier = user?.role === 'Receptionist/Cashier' || isAdmin;
@@ -2274,9 +2276,11 @@ const PharmacyManager = () => {
       >
         <div className="space-y-4 text-xs p-3">
           <div className="text-center pb-3 border-b-2 border-purple-600 space-y-1">
-            <h2 className="text-lg font-black text-slate-900 tracking-tight uppercase">{user?.tenant?.display_name || user?.tenant?.name || 'SNAB DENTAL MS'}</h2>
-            <p className="text-[10px] text-amber-600 font-bold uppercase">{user?.tenant?.tagline || 'Specialized Dental Care • Oral Surgery'}</p>
-            <p className="text-[10px] text-slate-500 font-mono">{user?.tenant?.address || 'Mogadishu Main Road, Isgoyska howalwadaag, Somalia'} • Tel: {user?.tenant?.phone || '+252 61 2339093'}</p>
+            <h2 className="text-lg font-black text-slate-900 tracking-tight uppercase">{clinic.name}</h2>
+            <p className="text-[10px] text-amber-600 font-bold uppercase">{clinic.tagline || 'Specialized Dental Care • Oral Surgery'}</p>
+            {clinic.contactLine && (
+              <p className="text-[10px] text-slate-500 font-mono">{clinic.contactLine}</p>
+            )}
           </div>
 
           <div className="p-3.5 bg-slate-50 rounded-2xl space-y-1.5 font-mono text-[11px] border border-slate-200">
@@ -2376,9 +2380,11 @@ const PharmacyManager = () => {
 
           {/* Clinic Header */}
           <div className="text-center pb-3 border-b-2 border-purple-600 space-y-1">
-            <h2 className="text-lg font-black text-slate-900 tracking-tight uppercase">{user?.tenant?.display_name || user?.tenant?.name || 'SNAB DENTAL MS'}</h2>
-            <p className="text-[10px] text-amber-600 font-bold uppercase">{user?.tenant?.tagline || 'Specialized Dental Care • Oral Surgery'}</p>
-            <p className="text-[10px] text-slate-500 font-mono">{user?.tenant?.address || 'Mogadishu Main Road, Isgoyska howalwadaag, Somalia'} • Tel: {user?.tenant?.phone || '+252 61 2339093'}</p>
+            <h2 className="text-lg font-black text-slate-900 tracking-tight uppercase">{clinic.name}</h2>
+            <p className="text-[10px] text-amber-600 font-bold uppercase">{clinic.tagline || 'Specialized Dental Care • Oral Surgery'}</p>
+            {clinic.contactLine && (
+              <p className="text-[10px] text-slate-500 font-mono">{clinic.contactLine}</p>
+            )}
           </div>
 
           {/* Prescription Details */}

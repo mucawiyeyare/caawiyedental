@@ -1,6 +1,7 @@
 import React from 'react';
 import { Printer, CheckCircle, ArrowLeft, X, TestTube2, User, Stethoscope, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { getClinicDetails } from '../../utils/clinicInfo.js';
 
 /**
  * Normalizes a single LabResult, an array of LabResults, or a LabRequest
@@ -137,11 +138,10 @@ export const printLabResultLetter = (labData, patientProp = null, tenant = null)
   const clinicLogo = rawLogo.startsWith('/') ? `${origin}${rawLogo}` : rawLogo;
   const fallbackLogo = `${origin}/logo.png`;
 
-  const clinicName = tenant?.display_name || tenant?.name || 'SNAB DENTAL MS';
+  const clinic = getClinicDetails(tenant);
+  const clinicName = clinic.name;
   const clinicSubtitle = 'OFFICIAL LABORATORY DIAGNOSTIC REPORT';
-  const clinicAddress = tenant?.address
-    ? `${tenant.address}${tenant.phone ? ' • Tel: ' + tenant.phone : ''}${tenant.email ? ' • ' + tenant.email : ''}`
-    : 'Mogadishu Main Road, Isgoyska howalwadaag • Tel: +252 61 2339093 • info@snabdental.com';
+  const clinicAddress = clinic.contactLine ? `${clinic.contactLine}${clinic.webLine ? ' • ' + clinic.webLine : ''}` : clinic.webLine || '';
 
   const formattedDate = new Date(resultDate).toLocaleString([], {
     year: 'numeric',
@@ -704,7 +704,7 @@ export const printLabResultLetter = (labData, patientProp = null, tenant = null)
 };
 
 const LabResultModal = ({ isOpen, onClose, labData, patient: patientProp }) => {
-  const { tenant } = useAuth();
+  const { tenant, user } = useAuth();
   if (!isOpen || !labData) return null;
 
   const normalized = normalizeLabLetterData(labData, patientProp);
@@ -723,11 +723,10 @@ const LabResultModal = ({ isOpen, onClose, labData, patient: patientProp }) => {
     tests
   } = normalized;
 
-  const clinicName = tenant?.display_name || tenant?.name || 'SNAB DENTAL MS';
-  const clinicAddress = tenant?.address
-    ? `${tenant.address}${tenant.phone ? ' • Tel: ' + tenant.phone : ''}${tenant.email ? ' • ' + tenant.email : ''}`
-    : 'Mogadishu Main Road, Isgoyska howalwadaag • Tel: +252 61 2339093 • info@snabdental.com';
-  const clinicLogo = tenant?.logo || '/logo.png';
+  const clinic = getClinicDetails(tenant, user);
+  const clinicName = clinic.name;
+  const clinicAddress = clinic.contactLine ? `${clinic.contactLine}${clinic.webLine ? ' • ' + clinic.webLine : ''}` : clinic.webLine || '';
+  const clinicLogo = clinic.logo;
 
   const handlePrint = () => {
     printLabResultLetter(labData, patientProp, tenant);

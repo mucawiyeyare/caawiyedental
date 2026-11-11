@@ -127,10 +127,9 @@ function App() {
             <Route path="/settings" element={<SettingsView />} />
           </Route>
 
-          {/* Reports & Analytics (Feature Guard: reports) */}
-          <Route element={<ProtectedRoute requiredFeature="reports" />}>
+          {/* Reports & Analytics (Feature Guard: reports) - Restricted to Admin & Doctor */}
+          <Route element={<ProtectedRoute requiredFeature="reports" allowedRoles={['Admin', 'Doctor']} />}>
             <Route path="/reports" element={<ReportsManager />} />
-            <Route path="/reports/cashier" element={<PaymentList />} />
           </Route>
 
         </Route>

@@ -307,7 +307,73 @@ export const getDashboardStats = async (req, res, next) => {
     }
 
     // ─────────────────────────────────────────────────────────────
-    // CLINIC-WIDE ADMIN / CASHIER DASHBOARD
+    // CASHIER / RECEPTIONIST DASHBOARD (RESTRICTED FINANCIAL METRICS)
+    // ─────────────────────────────────────────────────────────────
+    const isCashierOrReceptionist = ['Receptionist/Cashier', 'Receptionist', 'Cashier'].includes(req.user?.role);
+    if (isCashierOrReceptionist) {
+      const [
+        todayPatients,
+        todayVisits,
+        waitingForDoctor,
+        withDoctor,
+        paymentPending,
+        todayAppointments,
+        todayPayments,
+        todayInvoices
+      ] = await Promise.all([
+        Patient.countDocuments({ ...tenantFilter, createdAt: { $gte: today, $lte: endToday } }),
+        Visit.countDocuments({ ...tenantFilter, visit_date: { $gte: today, $lte: endToday } }),
+        Visit.countDocuments({ ...tenantFilter, status: { $in: ['Waiting for Doctor', 'Returning to Doctor'] } }),
+        Visit.countDocuments({ ...tenantFilter, status: { $in: ['With Doctor', 'Treatment in Progress'] } }),
+        Visit.countDocuments({ ...tenantFilter, status: { $in: ['Waiting for Payment', 'Laboratory Payment Required', 'Payment Pending'] } }),
+        Appointment.countDocuments({ ...tenantFilter, appointment_date: { $gte: today, $lte: endToday } }),
+        Payment.find({ ...tenantFilter, payment_date: { $gte: today, $lte: endToday } })
+          .populate('patient_id', 'name patient_number telephone')
+          .sort({ payment_date: -1 }),
+        Invoice.find({ ...tenantFilter, createdAt: { $gte: today, $lte: endToday } })
+          .populate('patient_id', 'name patient_number telephone')
+          .populate('doctor_id', 'full_name username')
+          .sort({ createdAt: -1 })
+      ]);
+
+      const todayRevenue = todayPayments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+      const todayUnpaidInvoices = todayInvoices.filter(i => (Number(i.balance) || 0) > 0 && i.status !== 'Paid' && i.status !== 'Cancelled');
+      const todayPendingTotal = todayUnpaidInvoices.reduce((sum, inv) => sum + (Number(inv.balance) || 0), 0);
+      const todayPendingCount = todayUnpaidInvoices.length;
+
+      return res.json({
+        success: true,
+        isDoctor: false,
+        isCashier: true,
+        data: {
+          patients: {
+            today: todayPatients,
+            total: todayPatients
+          },
+          visits: {
+            today: todayVisits,
+            waitingForDoctor,
+            withDoctor,
+            paymentPending
+          },
+          appointments: {
+            today: todayAppointments,
+            total: todayAppointments
+          },
+          financials: {
+            todayRevenue,
+            todayPendingTotal,
+            todayPendingCount,
+            todayTransactionsCount: todayPayments.length
+          },
+          todayPendingInvoices: todayUnpaidInvoices.slice(0, 15),
+          todayRecentPayments: todayPayments.slice(0, 15)
+        }
+      });
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // CLINIC-WIDE ADMIN DASHBOARD
     // ─────────────────────────────────────────────────────────────
     const thirtyDaysAgo = new Date(today.getTime() - 30 * 24 * 60 * 60 * 1000);
     const sixMonthsAgo = new Date(today.getFullYear(), today.getMonth() - 5, 1);

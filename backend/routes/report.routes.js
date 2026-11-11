@@ -18,11 +18,11 @@ router.use(protect, featureGuard('reports'));
 
 router.get('/search', globalSearch);
 router.get('/dashboard-stats', getDashboardStats);
-router.get('/daily-income', getDailyIncomeReport);
-router.get('/financial-summary', getFinancialSummaryReport);
-router.get('/treatment-analytics', getDentalTreatmentAnalytics);
-router.get('/medication-summary', getMedicationReport);
+router.get('/daily-income', authorize('Admin'), getDailyIncomeReport);
+router.get('/financial-summary', authorize('Admin'), getFinancialSummaryReport);
+router.get('/treatment-analytics', authorize('Admin', 'Doctor'), getDentalTreatmentAnalytics);
+router.get('/medication-summary', authorize('Admin', 'Doctor'), getMedicationReport);
 router.get('/doctor-performance', authorize('Admin'), getDoctorPerformanceReport);
-router.get('/service-analytics', authorize('Admin', 'Receptionist/Cashier'), getServiceAnalytics);
+router.get('/service-analytics', authorize('Admin'), getServiceAnalytics);
 
 export default router;

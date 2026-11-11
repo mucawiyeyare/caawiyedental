@@ -324,7 +324,7 @@ const VisitList = () => {
     const defaultSrv = services[0];
     setTreatmentForm({
       service_id: defaultSrv?._id || '',
-      tooth_number: 'Full Mouth',
+      tooth_number: '',
       procedure_details: '',
       treatment_notes: '',
       price: defaultSrv?.price || 50,
@@ -440,7 +440,7 @@ const VisitList = () => {
         visit_id: selectedVisit._id,
         patient_id: selectedVisit.patient_id?._id,
         service_id: treatmentForm.service_id,
-        tooth_number: treatmentForm.tooth_number || 'Full Mouth',
+        tooth_number: treatmentForm.tooth_number ? treatmentForm.tooth_number.trim() : '',
         procedure_details: treatmentForm.procedure_details,
         treatment_notes: treatmentForm.treatment_notes,
         price: Number(treatmentForm.price),
@@ -1190,9 +1190,20 @@ const VisitList = () => {
       >
         <form onSubmit={submitTreatment} className="space-y-4 text-xs">
           
-          {/* FDI Interactive Tooth Chart */}
+          {/* Interactive Tooth Chart (Universal, FDI & Palmer Support) */}
           <div>
-            <label className="block font-bold text-slate-700 mb-1.5">Select Target Tooth / Teeth</label>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="block font-bold text-slate-700">Target Tooth / Teeth Selection</label>
+              {treatmentForm.tooth_number && (
+                <button
+                  type="button"
+                  onClick={() => setTreatmentForm({ ...treatmentForm, tooth_number: '' })}
+                  className="text-xs text-rose-600 hover:underline font-semibold cursor-pointer"
+                >
+                  Clear (None)
+                </button>
+              )}
+            </div>
             <ToothChart
               selectedTooth={treatmentForm.tooth_number}
               onSelectTooth={(t) => setTreatmentForm({ ...treatmentForm, tooth_number: t })}

@@ -1,9 +1,17 @@
 import React, { useState, useEffect } from 'react';
+import { useAuth } from '../../context/AuthContext.jsx';
 import { getTreatmentsApi } from '../../api/endpoints.js';
 import StatusBadge from '../../components/ui/StatusBadge.jsx';
 import { HeartPulse, Search, Calendar, User, DollarSign, ArrowUpDown } from 'lucide-react';
 
 const TreatmentList = () => {
+  const { tenant } = useAuth();
+  const toothStandardLabel = tenant?.tooth_numbering_system?.toLowerCase().includes('universal')
+    ? 'Universal'
+    : tenant?.tooth_numbering_system?.toLowerCase().includes('palmer')
+    ? 'Palmer'
+    : 'FDI';
+
   const [treatments, setTreatments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -98,7 +106,7 @@ const TreatmentList = () => {
                   </th>
                   <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
                     <span className="inline-flex items-center gap-1.5">
-                      Tooth # (FDI) <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                      Tooth # ({toothStandardLabel}) <ArrowUpDown className="w-3 h-3 text-slate-400" />
                     </span>
                   </th>
                   <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
@@ -133,7 +141,7 @@ const TreatmentList = () => {
                       )}
                     </td>
                     <td className="py-3.5 px-5 font-mono font-bold text-blue-600 text-xs">
-                      {t.tooth_number}
+                      {t.tooth_number || '—'}
                     </td>
                     <td className="py-3.5 px-5 text-slate-700 text-xs font-medium">
                       Dr. {(t.doctor_id?.full_name || t.doctor_id?.username || '').replace(/^Dr\.\s*/i, '')}

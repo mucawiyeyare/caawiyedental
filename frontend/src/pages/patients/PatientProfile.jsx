@@ -6,6 +6,7 @@ import StatusBadge from '../../components/ui/StatusBadge.jsx';
 import Modal from '../../components/ui/Modal.jsx';
 import ReceiptModal from '../../components/ui/ReceiptModal.jsx';
 import LabResultModal, { printLabResultLetter } from '../../components/ui/LabResultModal.jsx';
+import { getClinicDetails } from '../../utils/clinicInfo.js';
 import {
   ArrowLeft,
   Printer,
@@ -41,6 +42,7 @@ const PatientProfile = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { user, tenant } = useAuth();
+  const clinic = getClinicDetails(tenant, user);
 
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -361,16 +363,24 @@ const PatientProfile = () => {
           <div className="flex flex-col sm:flex-row justify-between items-center gap-4 border-b border-slate-100 pb-6 text-center sm:text-left">
             <div className="flex flex-col sm:flex-row items-center gap-4">
               <img
-                src={tenant?.logo || "/logo.png"}
-                alt={tenant?.display_name || tenant?.name || "Snab Dental MS"}
-                className="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover border-2 border-amber-500 shadow-md shrink-0"
+                src={clinic.logo}
+                alt={clinic.name}
+                className="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover border-2 shadow-md shrink-0"
+                style={{ borderColor: clinic.primaryColor }}
               />
               <div>
                 <h2 className="text-base sm:text-xl font-black text-slate-900 uppercase tracking-tight">
-                  {tenant?.display_name || tenant?.name || 'SNAB DENTAL MS'}
+                  {clinic.name}
                 </h2>
-                <p className="text-xs font-bold text-amber-600 uppercase">Patient Medical History & Treatment Record</p>
-                <p className="text-[11px] text-slate-500">Mogadishu Main Road, Isgoyska howalwadaag • Tel: +252 61 2339093 • info@snabdental.com</p>
+                <p className="text-xs font-bold uppercase" style={{ color: clinic.primaryColor }}>
+                  {clinic.tagline || 'Patient Medical History & Treatment Record'}
+                </p>
+                {clinic.contactLine && (
+                  <p className="text-[11px] text-slate-500 font-medium">{clinic.contactLine}</p>
+                )}
+                {clinic.webLine && (
+                  <p className="text-[10px] text-slate-400 font-mono">{clinic.webLine}</p>
+                )}
               </div>
             </div>
 

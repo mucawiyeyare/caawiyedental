@@ -1,17 +1,19 @@
 import React from 'react';
 import { Printer, CheckCircle, ArrowLeft, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { getClinicDetails } from '../../utils/clinicInfo.js';
 
 const ReceiptModal = ({ isOpen, onClose, payment }) => {
-  const { tenant } = useAuth();
+  const { tenant, user } = useAuth();
   if (!isOpen || !payment) return null;
 
-  const clinicName = tenant?.display_name || tenant?.name || 'Snab Dental MS';
-  const clinicTagline = tenant?.tagline || 'Dental Management System';
-  const clinicAddress = tenant?.address ? `${tenant.address}${tenant.phone ? ' • Tel: ' + tenant.phone : ''}` : 'Mogadishu Main Road, Isgoyska howalwadaag • Tel: +252 61 2339093';
-  const clinicEmail = tenant?.email ? `${tenant.email}${tenant.website ? ' • ' + tenant.website : ''}` : 'info@snabdental.com • www.snabdental.com';
-  const clinicLogo = tenant?.logo || '/logo.png';
-  const clinicColor = tenant?.primary_color || '#f59e0b';
+  const clinic = getClinicDetails(tenant, user);
+  const clinicName = clinic.name;
+  const clinicTagline = clinic.tagline;
+  const clinicAddress = clinic.contactLine;
+  const clinicEmail = clinic.webLine;
+  const clinicLogo = clinic.logo;
+  const clinicColor = clinic.primaryColor;
 
   const handlePrint = () => {
     const patient = payment.patient_id || {};
@@ -313,9 +315,15 @@ const ReceiptModal = ({ isOpen, onClose, payment }) => {
             <h2 className="text-base sm:text-lg font-black text-slate-900 uppercase tracking-wide">
               {clinicName}
             </h2>
-            <p className="text-[11px] font-bold uppercase" style={{ color: clinicColor }}>{clinicTagline}</p>
-            <p className="text-[11px] text-slate-500">{clinicAddress}</p>
-            <p className="text-[10px] text-slate-400">{clinicEmail}</p>
+            {clinicTagline && (
+              <p className="text-[11px] font-bold uppercase" style={{ color: clinicColor }}>{clinicTagline}</p>
+            )}
+            {clinicAddress && (
+              <p className="text-[11px] text-slate-500 font-medium">{clinicAddress}</p>
+            )}
+            {clinicEmail && (
+              <p className="text-[10px] text-slate-400 font-mono">{clinicEmail}</p>
+            )}
           </div>
 
           {/* Receipt Info */}

@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import User from '../models/User.js';
 import Tenant from '../models/Tenant.js';
 import TenantFeature from '../models/TenantFeature.js';
+import Setting from '../models/Setting.js';
 import { logAudit } from '../middleware/audit.js';
 
 const generateToken = (id) => {
@@ -18,27 +19,35 @@ const buildUserResponse = async (user) => {
   if (user.tenant_id) {
     const tenant = await Tenant.findById(user.tenant_id._id || user.tenant_id);
     if (tenant) {
-      const features = await TenantFeature.find({ tenant_id: tenant._id, enabled: true });
+      const [features, setting] = await Promise.all([
+        TenantFeature.find({ tenant_id: tenant._id, enabled: true }),
+        Setting.findOne({ tenant_id: tenant._id }).lean().catch(() => null)
+      ]);
       enabledModules = features.map(f => f.module_key);
       tenantData = {
         _id: tenant._id,
-        name: tenant.name,
-        display_name: tenant.display_name || tenant.name,
+        name: tenant.name || setting?.clinic_name || 'Dental Clinic',
+        display_name: tenant.display_name || tenant.name || setting?.clinic_name || 'Dental Clinic',
         slug: tenant.slug,
-        logo: tenant.logo,
+        logo: tenant.logo || setting?.logo || null,
         favicon: tenant.favicon,
-        primary_color: tenant.primary_color || '#1a56db',
-        secondary_color: tenant.secondary_color || '#0d1f4c',
-        accent_color: tenant.accent_color || '#0284c7',
-        banner_style: tenant.banner_style || 'gradient',
-        dashboard_theme: tenant.dashboard_theme || 'navy',
+        primary_color: tenant.primary_color || setting?.primary_color || '#1a56db',
+        secondary_color: tenant.secondary_color || setting?.secondary_color || '#0d1f4c',
+        accent_color: tenant.accent_color || setting?.accent_color || '#0284c7',
+        banner_style: tenant.banner_style || setting?.banner_style || 'gradient',
+        dashboard_theme: tenant.dashboard_theme || setting?.dashboard_theme || 'navy',
         banner_text_color: tenant.banner_text_color || '#ffffff',
         button_text_color: tenant.button_text_color || '#ffffff',
         header_bg: tenant.header_bg,
         sidebar_bg: tenant.sidebar_bg,
-        currency: tenant.currency,
-        currency_symbol: tenant.currency_symbol,
-        tagline: tenant.tagline,
+        currency: tenant.currency || setting?.currency || 'USD',
+        currency_symbol: tenant.currency_symbol || setting?.currency_symbol || '$',
+        tagline: tenant.tagline || setting?.tagline || 'Professional Dental Care',
+        address: tenant.address || setting?.address || '',
+        phone: tenant.phone || setting?.phone || '',
+        email: tenant.email || setting?.email || '',
+        website: tenant.website || setting?.website || '',
+        tooth_numbering_system: tenant.tooth_numbering_system || setting?.tooth_numbering_system || 'FDI (Two-digit notation)',
         status: tenant.status
       };
     }

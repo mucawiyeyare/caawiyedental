@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
 import DoctorDashboard from './DoctorDashboard.jsx';
+import CashierDashboard from './CashierDashboard.jsx';
 import {
   getDashboardStatsApi,
   getAppointmentsApi,
@@ -406,6 +407,11 @@ const AdminDashboard = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
 
+  const isStrictCashier = user?.role === 'Receptionist/Cashier' || user?.role === 'Cashier' || user?.role === 'Receptionist';
+  if (isStrictCashier) {
+    return <CashierDashboard />;
+  }
+
   const monthOptions = useMemo(() => {
     const now = new Date();
     return Array.from({ length: 12 }, (_, i) => {
@@ -798,6 +804,9 @@ const AdminDashboard = () => {
 const Dashboard = () => {
   const { user } = useAuth();
   if (user?.role === 'Doctor') return <DoctorDashboard />;
+  if (user?.role === 'Receptionist/Cashier' || user?.role === 'Cashier' || user?.role === 'Receptionist') {
+    return <CashierDashboard />;
+  }
   return <AdminDashboard />;
 };
 

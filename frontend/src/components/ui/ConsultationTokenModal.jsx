@@ -1,15 +1,17 @@
 import React from 'react';
 import { Printer, ArrowLeft, X, CheckCircle2, Ticket } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { getClinicDetails } from '../../utils/clinicInfo.js';
 
 const ConsultationTokenModal = ({ isOpen, onClose, visit }) => {
-  const { tenant } = useAuth();
+  const { tenant, user } = useAuth();
   if (!isOpen || !visit) return null;
 
-  const clinicName = tenant?.display_name || tenant?.name || 'Snab Dental MS';
-  const clinicAddress = tenant?.address ? `${tenant.address}${tenant.phone ? ' • Tel: ' + tenant.phone : ''}` : 'Mogadishu Main Road, Isgoyska howalwadaag • Tel: +252 61 2339093';
-  const clinicLogo = tenant?.logo || '/logo.png';
-  const clinicColor = tenant?.primary_color || '#f59e0b';
+  const clinic = getClinicDetails(tenant, user);
+  const clinicName = clinic.name;
+  const clinicAddress = clinic.contactLine;
+  const clinicLogo = clinic.logo;
+  const clinicColor = clinic.primaryColor;
 
   const handlePrint = () => {
     const patient = visit.patient_id || {};

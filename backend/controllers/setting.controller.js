@@ -79,6 +79,7 @@ export const updateSettings = async (req, res, next) => {
     if (req.body.currency !== undefined) tenantUpdates.currency = req.body.currency;
     if (req.body.currency_symbol !== undefined) tenantUpdates.currency_symbol = req.body.currency_symbol;
     if (req.body.consultation_fee !== undefined) tenantUpdates.consultation_fee = req.body.consultation_fee;
+    if (req.body.tooth_numbering_system !== undefined) tenantUpdates.tooth_numbering_system = req.body.tooth_numbering_system;
 
     let updatedTenant = null;
     if (Object.keys(tenantUpdates).length > 0) {
