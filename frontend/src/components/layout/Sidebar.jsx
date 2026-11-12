@@ -152,7 +152,6 @@ const Sidebar = ({ isOpen, onClose, onOpenProfile, isCollapsed = false }) => {
       allLinks = [
         { label: 'Dashboard', path: '/dashboard', icon: LayoutGrid },
         { label: 'Patients & History', path: '/patients', icon: Users, feature: 'patients' },
-        { label: 'Visits & Patient Flow', path: '/visits', icon: Activity, feature: 'visits', badge: badgeCounts.visits },
         { label: 'Pharmacy & Medicines', path: '/pharmacy', icon: Pill, feature: 'pharmacy' },
         { label: 'Laboratory', path: '/lab', icon: TestTube2, feature: 'lab' }
       ];
