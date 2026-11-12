@@ -459,7 +459,9 @@ const PatientProfile = () => {
               { id: 'treatments', label: `Dental Treatments (${treatments.length})` },
               { id: 'prescriptions', label: `Prescriptions & Pharmacy (${prescriptions.length})` },
               { id: 'lab', label: `Lab Results (${labResults.length})` },
-              { id: 'billing', label: `Financial Summary & Receipts (${financialTransactions.length || payments.length})` },
+              ...(user?.role !== 'Receptionist/Cashier' && user?.role !== 'Cashier' && user?.role !== 'Receptionist'
+                ? [{ id: 'billing', label: `Financial Summary & Receipts (${financialTransactions.length || payments.length})` }]
+                : []),
               { id: 'followups', label: `Follow-ups (${followups.length})` }
             ].map(tab => (
               <button

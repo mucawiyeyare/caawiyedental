@@ -126,7 +126,22 @@ const VisitList = () => {
     performed_by: ''
   });
 
-  // Treatment
+  // Treatment — multi-service state
+  const EMPTY_SERVICE = () => ({
+    _key: Date.now() + Math.random(),
+    service_id: '',
+    tooth_number: '',
+    treatment_notes: '',
+    price: 0,
+    discount: 0
+  });
+
+  const [treatmentTeeth, setTreatmentTeeth] = useState('');
+  const [treatmentCommonNotes, setTreatmentCommonNotes] = useState('');
+  const [treatmentServices, setTreatmentServices] = useState([EMPTY_SERVICE()]);
+  const [treatmentFollowupDate, setTreatmentFollowupDate] = useState('');
+
+  // Legacy single-field (kept for backward-compat; unused in new modal)
   const [treatmentForm, setTreatmentForm] = useState({
     service_id: '',
     tooth_number: '',
@@ -322,14 +337,18 @@ const VisitList = () => {
   const handleOpenTreatment = async (visit) => {
     await openVisitDetails(visit);
     const defaultSrv = services[0];
-    setTreatmentForm({
+    // Reset multi-service form
+    setTreatmentTeeth('');
+    setTreatmentCommonNotes('');
+    setTreatmentServices([{
+      _key: Date.now(),
       service_id: defaultSrv?._id || '',
       tooth_number: '',
-      procedure_details: '',
       treatment_notes: '',
-      price: defaultSrv?.price || 50,
-      followup_date: ''
-    });
+      price: defaultSrv?.price || 0,
+      discount: 0
+    }]);
+    setTreatmentFollowupDate('');
     setIsTreatmentModalOpen(true);
   };
 
@@ -436,16 +455,26 @@ const VisitList = () => {
     setSubmitting(true);
     setErrorMsg('');
     try {
+      // Build the multi-service payload
+      const servicesPayload = treatmentServices.map(svc => {
+        const svcPrice = Number(svc.price) || 0;
+        const svcDiscount = Math.min(Number(svc.discount) || 0, svcPrice);
+        const resolvedTooth = svc.tooth_number ? svc.tooth_number.trim() : (treatmentTeeth ? treatmentTeeth.trim() : '');
+        return {
+          service_id: svc.service_id,
+          tooth_number: resolvedTooth,
+          treatment_notes: treatmentCommonNotes,
+          price: svcPrice,
+          discount: svcDiscount
+        };
+      });
+
       await createTreatmentApi({
         visit_id: selectedVisit._id,
         patient_id: selectedVisit.patient_id?._id,
-        service_id: treatmentForm.service_id,
-        tooth_number: treatmentForm.tooth_number ? treatmentForm.tooth_number.trim() : '',
-        procedure_details: treatmentForm.procedure_details,
-        treatment_notes: treatmentForm.treatment_notes,
-        price: Number(treatmentForm.price),
-        discount: Number(treatmentForm.discount || 0),
-        followup_date: treatmentForm.followup_date || undefined
+        services: servicesPayload,
+        treatment_notes: treatmentCommonNotes,
+        followup_date: treatmentFollowupDate || undefined
       });
       setIsTreatmentModalOpen(false);
       fetchVisits();
@@ -1181,123 +1210,287 @@ const VisitList = () => {
         </div>
       </Modal>
 
-      {/* 4. Dental Treatment Recording Modal with Multi-teeth FDI Chart & Doctor Discount */}
+      {/* 4. Dental Treatment Recording Modal — Multi-Service (One Visit) */}
       <Modal
         isOpen={isTreatmentModalOpen}
         onClose={() => setIsTreatmentModalOpen(false)}
         title="Record Dental Procedure & Treatment"
-        maxWidth="max-w-2xl"
+        maxWidth="max-w-4xl"
       >
-        <form onSubmit={submitTreatment} className="space-y-4 text-xs">
-          
-          {/* Interactive Tooth Chart (Universal, FDI & Palmer Support) */}
+        <form onSubmit={submitTreatment} className="space-y-6 text-sm">
+          {errorMsg && <div className="p-3.5 bg-rose-50 text-rose-700 rounded-xl font-semibold">{errorMsg}</div>}
+
+          {/* ── 1. Interactive Tooth Chart (ONE SINGLE BOX AT THE TOP) ── */}
           <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label className="block font-bold text-slate-700">Target Tooth / Teeth Selection</label>
-              {treatmentForm.tooth_number && (
+            <div className="flex items-center justify-between mb-2">
+              <label className="block font-bold text-slate-800 text-sm">Target Tooth / Teeth Selection</label>
+              {treatmentTeeth && (
                 <button
                   type="button"
-                  onClick={() => setTreatmentForm({ ...treatmentForm, tooth_number: '' })}
-                  className="text-xs text-rose-600 hover:underline font-semibold cursor-pointer"
+                  onClick={() => {
+                    setTreatmentTeeth('');
+                    setTreatmentServices(prev => prev.map(s => ({ ...s, tooth_number: '' })));
+                  }}
+                  className="text-sm text-rose-600 hover:underline font-bold cursor-pointer"
                 >
                   Clear (None)
                 </button>
               )}
             </div>
             <ToothChart
-              selectedTooth={treatmentForm.tooth_number}
-              onSelectTooth={(t) => setTreatmentForm({ ...treatmentForm, tooth_number: t })}
+              selectedTooth={treatmentTeeth}
+              onSelectTooth={(t) => setTreatmentTeeth(t)}
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div>
-              <label className="block font-bold text-slate-700 mb-1">Dental Procedure *</label>
-              <select
-                required
-                value={treatmentForm.service_id}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setTreatmentForm({
-                    ...treatmentForm,
-                    service_id: val
-                  });
-                }}
-                className="w-full p-2.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition cursor-pointer"
-              >
-                <option value="">-- Select Dental Procedure --</option>
-                {services.map((s) => (
-                  <option key={s._id} value={s._id}>
-                    {s.service_name}
-                  </option>
-                ))}
-              </select>
-            </div>
+          {/* ── 2. Per-Service Entries (No duplicate tooth box, No duplicate clinical notes) ── */}
+          <div className="space-y-4">
+            {treatmentServices.map((svc, idx) => {
+              const svcPrice    = Number(svc.price)    || 0;
+              const svcDiscount = Math.min(Number(svc.discount) || 0, svcPrice);
+              const svcTotal    = Math.max(0, svcPrice - svcDiscount);
 
-            <div>
-              <label className="block font-bold text-slate-700 mb-1">Procedure Price ($) *</label>
-              <input
-                type="number"
-                required
-                min="0"
-                step="0.01"
-                placeholder="Enter procedure price ($)"
-                value={treatmentForm.price}
-                onChange={(e) => setTreatmentForm({ ...treatmentForm, price: e.target.value })}
-                className="w-full p-2.5 bg-slate-50 border rounded-xl font-mono font-bold text-slate-900"
-              />
-            </div>
+              const updateSvc = (patch) => {
+                setTreatmentServices(prev =>
+                  prev.map((s, i) => i === idx ? { ...s, ...patch } : s)
+                );
+              };
 
-            <div>
-              <label className="block font-bold text-emerald-700 mb-1">Doctor Discount ($)</label>
-              <input
-                type="number"
-                min="0"
-                step="any"
-                max={treatmentForm.price || 9999}
-                value={treatmentForm.discount || 0}
-                onChange={(e) => setTreatmentForm({ ...treatmentForm, discount: e.target.value })}
-                placeholder="Optional discount"
-                className="w-full p-2.5 bg-emerald-50/60 border border-emerald-200 rounded-xl font-mono font-bold text-emerald-800"
-              />
-            </div>
+              const parsedTeeth = treatmentTeeth
+                ? treatmentTeeth.split(',').map(s => s.trim()).filter(Boolean)
+                : [];
+
+              return (
+                <div
+                  key={svc._key}
+                  className="border border-slate-200 rounded-2xl overflow-hidden shadow-xs bg-white"
+                >
+                  {/* Service Header */}
+                  <div className="flex items-center justify-between px-5 py-3 bg-slate-50 border-b border-slate-200">
+                    <div className="flex items-center gap-3">
+                      <span className="font-black text-slate-800 text-sm uppercase tracking-wide">
+                        {idx === 0 ? '🦷 Service 1' : `🦷 Service ${idx + 1}`}
+                      </span>
+
+                      {/* If multiple teeth were chosen in the top box, allow assigning specific tooth */}
+                      {parsedTeeth.length > 1 && (
+                        <div className="flex items-center gap-2 ml-2 pl-3 border-l border-slate-300">
+                          <span className="text-xs font-bold text-slate-600">Assign to:</span>
+                          <select
+                            value={svc.tooth_number || ''}
+                            onChange={(e) => updateSvc({ tooth_number: e.target.value })}
+                            className="py-1 px-2.5 bg-white border border-slate-200 rounded-lg text-xs font-bold text-blue-700 focus:outline-none cursor-pointer"
+                          >
+                            <option value="">All Selected ({treatmentTeeth})</option>
+                            {parsedTeeth.map(t => (
+                              <option key={t} value={t}>Tooth {t}</option>
+                            ))}
+                          </select>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                      {/* Per-service sub-total pill */}
+                      <div className="flex items-center gap-2 text-xs">
+                        <span className="text-slate-500 font-semibold">Service Total:</span>
+                        <span className="font-mono font-black text-sm text-teal-700 bg-teal-50 border border-teal-200 px-3 py-1 rounded-lg">
+                          ${svcTotal.toFixed(2)}
+                          {svcDiscount > 0 && (
+                            <span className="ml-1.5 text-slate-400 font-normal line-through text-xs">${svcPrice.toFixed(2)}</span>
+                          )}
+                        </span>
+                      </div>
+
+                      {treatmentServices.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => setTreatmentServices(prev => prev.filter((_, i) => i !== idx))}
+                          className="flex items-center gap-1 px-2.5 py-1 text-rose-600 hover:bg-rose-50 rounded-lg font-bold transition text-xs cursor-pointer border border-rose-200"
+                          title="Remove this service"
+                        >
+                          <svg viewBox="0 0 24 24" fill="none" className="w-4 h-4" stroke="currentColor" strokeWidth="2.5"><path d="M18 6L6 18M6 6l12 12"/></svg>
+                          Remove
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="p-5">
+                    {/* Row: Dental Procedure + Price + Doctor Discount (with Add Service + button) */}
+                    <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-start">
+                      
+                      {/* Dental Procedure Dropdown */}
+                      <div className="sm:col-span-5">
+                        <label className="block font-bold text-slate-800 mb-2 text-sm">Dental Procedure *</label>
+                        <select
+                          required
+                          value={svc.service_id}
+                          onChange={(e) => {
+                            const chosen = services.find(s => s._id === e.target.value);
+                            updateSvc({
+                              service_id: e.target.value,
+                              price: chosen?.price || svc.price
+                            });
+                          }}
+                          className="w-full p-3 bg-white border border-slate-200 rounded-xl text-sm font-semibold text-slate-800 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition cursor-pointer"
+                        >
+                          <option value="">-- Select Dental Procedure --</option>
+                          {services.map((s) => (
+                            <option key={s._id} value={s._id}>{s.service_name}</option>
+                          ))}
+                        </select>
+                      </div>
+
+                      {/* Procedure Price */}
+                      <div className="sm:col-span-3">
+                        <label className="block font-bold text-slate-800 mb-2 text-sm">Procedure Price ($) *</label>
+                        <input
+                          type="number"
+                          required
+                          min="0"
+                          step="0.01"
+                          placeholder="0"
+                          value={svc.price}
+                          onChange={(e) => updateSvc({ price: e.target.value })}
+                          className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-mono font-bold text-slate-900 text-base focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                        />
+                      </div>
+
+                      {/* Doctor Discount + Add Service + (with spacious layout) */}
+                      <div className="sm:col-span-4">
+                        <div className="flex items-center justify-between gap-3 mb-2">
+                          <label className="font-bold text-emerald-700 text-sm whitespace-nowrap">Doctor Discount ($)</label>
+                          {idx === 0 && (
+                            <button
+                              type="button"
+                              onClick={() => setTreatmentServices(prev => [
+                                ...prev,
+                                {
+                                  _key: Date.now() + Math.random(),
+                                  service_id: '',
+                                  tooth_number: '',
+                                  treatment_notes: '',
+                                  price: 0,
+                                  discount: 0
+                                }
+                              ])}
+                              className="text-xs font-black text-blue-600 hover:text-white hover:bg-blue-600 flex items-center gap-1.5 cursor-pointer bg-blue-50 px-3 py-1 rounded-lg border border-blue-200 transition shadow-2xs whitespace-nowrap"
+                              title="Add another service"
+                            >
+                              <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+                              <span>Add Service +</span>
+                            </button>
+                          )}
+                        </div>
+                        <input
+                          type="number"
+                          min="0"
+                          step="any"
+                          max={svc.price || 9999}
+                          value={svc.discount}
+                          onChange={(e) => updateSvc({ discount: e.target.value })}
+                          placeholder="0"
+                          className={`w-full p-3 bg-emerald-50/60 border border-emerald-200 rounded-xl font-mono font-bold text-emerald-800 text-base focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 ${
+                            Number(svc.discount) > Number(svc.price) ? 'border-rose-400 ring-2 ring-rose-400' : ''
+                          }`}
+                        />
+                        {Number(svc.discount) > Number(svc.price) && (
+                          <p className="text-rose-600 text-xs mt-1 font-bold">⚠ Discount exceeds price</p>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
           </div>
 
+          {/* ── 3. Single Common Procedure & Clinical Notes for All Services ── */}
           <div>
-            <label className="block font-bold text-slate-700 mb-1">Procedure & Clinical Notes</label>
+            <label className="block font-bold text-slate-800 mb-2 text-sm">Procedure &amp; Clinical Notes</label>
             <textarea
-              rows="2"
-              value={treatmentForm.treatment_notes}
-              onChange={(e) => setTreatmentForm({ ...treatmentForm, treatment_notes: e.target.value })}
+              rows="3"
+              value={treatmentCommonNotes}
+              onChange={(e) => setTreatmentCommonNotes(e.target.value)}
               placeholder="e.g. Composite shade A2 placed on tooth 24 mesial-occlusal cavity. Polish completed."
-              className="w-full p-2.5 bg-slate-50 border rounded-xl"
+              className="w-full p-3.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20"
             />
           </div>
 
+          {/* ── 4. Totals Summary Table ── */}
+          {treatmentServices.length > 0 && (() => {
+            const totalPrice    = treatmentServices.reduce((s, v) => s + (Number(v.price)    || 0), 0);
+            const totalDiscount = treatmentServices.reduce((s, v) => s + Math.min(Number(v.discount) || 0, Number(v.price) || 0), 0);
+            const totalFinal    = Math.max(0, totalPrice - totalDiscount);
+            return (
+              <div className="bg-slate-900 text-white rounded-2xl overflow-hidden shadow-sm">
+                <div className="px-5 py-3 border-b border-slate-800 flex items-center justify-between">
+                  <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Visit Cost Summary</span>
+                  <span className="text-xs font-mono text-slate-400">{treatmentServices.length} service{treatmentServices.length > 1 ? 's' : ''}</span>
+                </div>
+                <div className="px-5 py-3.5 space-y-2">
+                  {/* Per-service rows */}
+                  {treatmentServices.map((svc, i) => {
+                    const p = Number(svc.price) || 0;
+                    const d = Math.min(Number(svc.discount) || 0, p);
+                    const t = p - d;
+                    const name = services.find(s => s._id === svc.service_id)?.service_name || `Service ${i + 1}`;
+                    return (
+                      <div key={svc._key} className="flex items-center justify-between text-sm text-slate-300">
+                        <span className="truncate max-w-[260px] font-medium">
+                          {i + 1}. {name} {svc.tooth_number ? `(${svc.tooth_number})` : ''}
+                        </span>
+                        <div className="flex items-center gap-6 font-mono text-sm">
+                          <span className="text-slate-400">${p.toFixed(2)}</span>
+                          <span className="text-emerald-400">-${d.toFixed(2)}</span>
+                          <span className="font-bold text-white">${t.toFixed(2)}</span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                  {/* Totals row */}
+                  <div className="flex items-center justify-between pt-2.5 border-t border-slate-700 text-sm font-black">
+                    <span className="text-slate-200 uppercase tracking-wide">Total</span>
+                    <div className="flex items-center gap-6 font-mono">
+                      <span className="text-slate-300">${totalPrice.toFixed(2)}</span>
+                      <span className="text-emerald-400">-${totalDiscount.toFixed(2)}</span>
+                      <span className="text-teal-300 text-base">${totalFinal.toFixed(2)}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+
+          {/* ── 5. Follow-up Date ── */}
           <div>
-            <label className="block font-bold text-slate-700 mb-1">Schedule Follow-up Date (Optional)</label>
+            <label className="block font-bold text-slate-800 mb-2 text-sm">Schedule Follow-up Date (Optional)</label>
             <input
               type="date"
-              value={treatmentForm.followup_date}
-              onChange={(e) => setTreatmentForm({ ...treatmentForm, followup_date: e.target.value })}
-              className="w-full p-2.5 bg-slate-50 border rounded-xl font-medium"
+              value={treatmentFollowupDate}
+              onChange={(e) => setTreatmentFollowupDate(e.target.value)}
+              className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium text-sm"
             />
           </div>
 
-          <div className="flex justify-end gap-2 pt-3 border-t">
+          {/* ── 6. Action Buttons ── */}
+          <div className="flex justify-end gap-3 pt-4 border-t border-slate-200">
             <button
               type="button"
               onClick={() => setIsTreatmentModalOpen(false)}
-              className="px-4 py-2 bg-slate-100 rounded-xl font-bold"
+              className="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 rounded-xl font-bold text-sm transition cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
-              disabled={submitting}
-              className="px-5 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-xl font-bold shadow-md"
+              disabled={submitting || treatmentServices.some(s => Number(s.discount) > Number(s.price))}
+              className="px-6 py-2.5 bg-teal-600 hover:bg-teal-700 disabled:opacity-50 text-white rounded-xl font-bold text-sm shadow-md transition cursor-pointer"
             >
-              {submitting ? 'Recording...' : 'Complete Treatment & Send to Cashier'}
+              {submitting
+                ? 'Recording...'
+                : `Complete ${treatmentServices.length > 1 ? `${treatmentServices.length} Treatments` : 'Treatment'} & Send to Cashier`}
             </button>
           </div>
         </form>

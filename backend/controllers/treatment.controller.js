@@ -35,9 +35,17 @@ export const getTreatments = async (req, res, next) => {
 
 export const createTreatment = async (req, res, next) => {
   try {
+    // ── Support BOTH single-service (legacy) and multi-service (new) payloads ──
+    // Multi-service: req.body.services = [{ service_id, service_name, tooth_number, price, discount, treatment_notes }, ...]
+    // Single-service: req.body fields directly (backward-compatible)
+    const isMultiService = Array.isArray(req.body.services) && req.body.services.length > 0;
+
     const {
       visit_id,
       patient_id,
+      followup_date,
+      followup_instructions,
+      // legacy single-service fields (still supported)
       service_id,
       service_name,
       tooth_number,
@@ -46,9 +54,7 @@ export const createTreatment = async (req, res, next) => {
       procedure_details,
       treatment_notes,
       price,
-      discount,
-      followup_date,
-      followup_instructions
+      discount
     } = req.body;
 
     const visit = visit_id ? await Visit.findOne({ _id: visit_id, tenant_id: req.tenantId }) : null;
@@ -56,54 +62,35 @@ export const createTreatment = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'Visit not found' });
     }
 
-    const service = service_id
-      ? await DentalService.findOne({ _id: service_id, tenant_id: req.tenantId }).catch(() => null)
-      : null;
-    const resolvedServiceName = (service_name && service_name.trim()) || service?.service_name || 'Dental Procedure';
-    const servicePrice = price !== undefined ? Number(price) : (service?.price || 0);
+    // Resolve patient id
+    const resolvedPatientId = patient_id || visit?.patient_id;
 
-    const teethTarget = tooth_numbers && Array.isArray(tooth_numbers)
-      ? tooth_numbers.join(', ')
-      : (tooth_number ? tooth_number.trim() : '');
-
-    const treatment = await Treatment.create({
-      tenant_id: req.tenantId,
-      visit_id: visit?._id,
-      patient_id: patient_id || visit?.patient_id,
-      doctor_id: req.user._id,
-      service_id: service?._id || undefined,
-      service_name: resolvedServiceName,
-      tooth_number: teethTarget,
-      diagnosis: diagnosis || '',
-      procedure_details: procedure_details || '',
-      treatment_notes: treatment_notes || '',
-      price: servicePrice,
-      payment_status: 'Unpaid',
-      followup_date: followup_date ? new Date(followup_date) : undefined
-    });
-
-    // Auto-create followup if date provided
-    if (followup_date) {
-      await Followup.create({
-        tenant_id: req.tenantId,
-        patient_id: patient_id || visit?.patient_id,
-        visit_id: visit?._id,
-        doctor_id: req.user._id,
-        followup_date: new Date(followup_date),
-        reason: `Follow-up for ${resolvedServiceName} (Teeth: ${teethTarget})`,
-        instructions: followup_instructions || 'Check healing and restoration integrity.',
-        status: 'Pending'
-      });
+    // Build the services array — normalize both shapes into one list
+    let servicesList = [];
+    if (isMultiService) {
+      servicesList = req.body.services;
+    } else {
+      servicesList = [{
+        service_id,
+        service_name,
+        tooth_number,
+        tooth_numbers,
+        diagnosis,
+        procedure_details,
+        treatment_notes,
+        price,
+        discount
+      }];
     }
 
-    // Attach item to Visit Invoice
+    // Fetch or create the invoice for this visit (one invoice per visit)
     let invoice = visit ? await Invoice.findOne({ visit_id: visit._id, tenant_id: req.tenantId }) : null;
     if (!invoice) {
       const invoice_number = await generateInvoiceNumber(req.tenantId);
       invoice = await Invoice.create({
         tenant_id: req.tenantId,
         invoice_number,
-        patient_id: patient_id || visit?.patient_id,
+        patient_id: resolvedPatientId,
         doctor_id: visit?.doctor_id || req.user._id,
         visit_id: visit?._id,
         items: [],
@@ -116,21 +103,95 @@ export const createTreatment = async (req, res, next) => {
       });
     }
 
-    invoice.items.push({
-      item_type: 'Treatment',
-      reference_id: treatment._id,
-      description: `${resolvedServiceName} (Tooth: ${teethTarget})`,
-      quantity: 1,
-      unit_price: servicePrice,
-      total_price: servicePrice,
-      paid_status: 'Unpaid'
-    });
+    const createdTreatments = [];
 
-    // If Doctor provided a discount on this treatment/visit, add or update it
-    if (discount && Number(discount) > 0) {
-      invoice.discount = (invoice.discount || 0) + Number(discount);
+    // ── Create one Treatment document per service ──
+    for (const svc of servicesList) {
+      const svcServiceId = svc.service_id;
+      const svcServiceName = svc.service_name;
+      const svcToothNumber = svc.tooth_number;
+      const svcToothNumbers = svc.tooth_numbers;
+      const svcDiagnosis = svc.diagnosis;
+      const svcProcedureDetails = svc.procedure_details;
+      const svcTreatmentNotes = svc.treatment_notes;
+      const svcPrice = svc.price;
+      const svcDiscount = Number(svc.discount || 0);
+
+      const svcDentalService = svcServiceId
+        ? await DentalService.findOne({ _id: svcServiceId, tenant_id: req.tenantId }).catch(() => null)
+        : null;
+
+      const resolvedServiceName = (svcServiceName && svcServiceName.trim()) || svcDentalService?.service_name || 'Dental Procedure';
+      const servicePrice = svcPrice !== undefined ? Number(svcPrice) : (svcDentalService?.price || 0);
+
+      // Validate discount does not exceed price
+      const validatedDiscount = Math.min(svcDiscount, servicePrice);
+
+      const teethTarget = svcToothNumbers && Array.isArray(svcToothNumbers)
+        ? svcToothNumbers.join(', ')
+        : (svcToothNumber ? svcToothNumber.trim() : '');
+
+      const treatment = await Treatment.create({
+        tenant_id: req.tenantId,
+        visit_id: visit?._id,
+        patient_id: resolvedPatientId,
+        doctor_id: req.user._id,
+        service_id: svcDentalService?._id || undefined,
+        service_name: resolvedServiceName,
+        tooth_number: teethTarget,
+        diagnosis: svcDiagnosis || '',
+        procedure_details: svcProcedureDetails || '',
+        treatment_notes: svcTreatmentNotes || '',
+        price: servicePrice,
+        discount: validatedDiscount,
+        payment_status: 'Unpaid',
+        followup_date: followup_date ? new Date(followup_date) : undefined
+      });
+
+      createdTreatments.push({ treatment, resolvedServiceName, teethTarget, servicePrice, validatedDiscount });
+
+      // Add invoice line item (gross price; doctor discount tracked separately on invoice)
+      invoice.items.push({
+        item_type: 'Treatment',
+        reference_id: treatment._id,
+        description: `${resolvedServiceName}${teethTarget ? ` (Tooth: ${teethTarget})` : ''}`,
+        quantity: 1,
+        unit_price: servicePrice,
+        total_price: servicePrice,
+        paid_status: 'Unpaid'
+      });
+
+      // Accumulate doctor discounts
+      if (validatedDiscount > 0) {
+        invoice.discount = (invoice.discount || 0) + validatedDiscount;
+      }
+
+      await logAudit({
+        user: req.user,
+        tenant_id: req.tenantId,
+        action: 'RECORD_TREATMENT',
+        entity: 'Treatment',
+        entity_id: treatment._id,
+        details: { service_name: resolvedServiceName, tooth: teethTarget, price: servicePrice, discount: validatedDiscount }
+      });
     }
 
+    // ── Auto-create a single followup for the visit (if date given) ──
+    if (followup_date) {
+      const serviceNames = createdTreatments.map(t => t.resolvedServiceName).join(', ');
+      await Followup.create({
+        tenant_id: req.tenantId,
+        patient_id: resolvedPatientId,
+        visit_id: visit?._id,
+        doctor_id: req.user._id,
+        followup_date: new Date(followup_date),
+        reason: `Follow-up for: ${serviceNames}`,
+        instructions: followup_instructions || 'Check healing and restoration integrity.',
+        status: 'Pending'
+      });
+    }
+
+    // ── Recalculate invoice totals ──
     invoice.subtotal = invoice.items.reduce((acc, item) => acc + item.total_price, 0);
     invoice.total_amount = Math.max(0, invoice.subtotal - (invoice.discount || 0));
     invoice.balance = Math.max(0, invoice.total_amount - (invoice.paid_amount || 0));
@@ -141,33 +202,33 @@ export const createTreatment = async (req, res, next) => {
     }
     await invoice.save();
 
-    // Update visit status
+    // ── Advance visit status ──
     if (visit) {
+      const servicesSummary = createdTreatments.map(t => t.resolvedServiceName).join(', ');
       visit.status = 'Payment Pending';
       visit.status_history.push({
         status: 'Payment Pending',
         changed_by: req.user._id,
         changed_at: new Date(),
-        notes: `Treatment completed: ${resolvedServiceName} on ${teethTarget}`
+        notes: `${createdTreatments.length} treatment(s) completed: ${servicesSummary}`
       });
       await visit.save();
     }
 
-    await logAudit({
-      user: req.user,
-      tenant_id: req.tenantId,
-      action: 'RECORD_TREATMENT',
-      entity: 'Treatment',
-      entity_id: treatment._id,
-      details: { service_name: resolvedServiceName, tooth: tooth_number, price: servicePrice }
-    });
-
-    const populated = await Treatment.findOne({ _id: treatment._id, tenant_id: req.tenantId })
+    // Return all created treatments populated
+    const populatedTreatments = await Treatment.find({
+      _id: { $in: createdTreatments.map(t => t.treatment._id) },
+      tenant_id: req.tenantId
+    })
       .populate('patient_id')
       .populate('doctor_id', 'full_name username')
       .populate('service_id');
 
-    res.status(201).json({ success: true, data: populated });
+    res.status(201).json({
+      success: true,
+      count: populatedTreatments.length,
+      data: isMultiService ? populatedTreatments : populatedTreatments[0]
+    });
   } catch (error) {
     next(error);
   }

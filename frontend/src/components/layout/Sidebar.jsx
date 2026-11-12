@@ -152,11 +152,7 @@ const Sidebar = ({ isOpen, onClose, onOpenProfile, isCollapsed = false }) => {
       allLinks = [
         { label: 'Dashboard', path: '/dashboard', icon: LayoutGrid },
         { label: 'Patients & History', path: '/patients', icon: Users, feature: 'patients' },
-        { label: 'Appointments', path: '/appointments', icon: Calendar, feature: 'appointments', badge: badgeCounts.appointments },
         { label: 'Visits & Patient Flow', path: '/visits', icon: Activity, feature: 'visits', badge: badgeCounts.visits },
-        { label: 'Dental Services', path: '/services', icon: Sparkles, feature: 'services' },
-        { label: 'Billing & Invoices', path: '/billing', icon: CreditCard, feature: 'billing', badge: badgeCounts.billing },
-        { label: 'Cashier & Receipts', path: '/payments', icon: Receipt, feature: 'payments' },
         { label: 'Pharmacy & Medicines', path: '/pharmacy', icon: Pill, feature: 'pharmacy' },
         { label: 'Laboratory', path: '/lab', icon: TestTube2, feature: 'lab' }
       ];

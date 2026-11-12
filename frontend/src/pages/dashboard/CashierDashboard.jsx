@@ -210,331 +210,54 @@ const CashierDashboard = () => {
         </div>
       </div>
 
-      {/* ── KPI Cards (STRICTLY TODAY'S REVENUE & TODAY'S PENDING PAYMENTS) ── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
-        
-        {/* 1. Today's Revenue */}
-        <CashierStatCard
-          icon={DollarSign}
-          color="green"
-          label="Today's Revenue"
-          value={formatMoney(todayRevenue, 2)}
-          footer={`${todayTransactionsCount} receipt${todayTransactionsCount === 1 ? '' : 's'} settled today`}
-          footerTone="positive"
-          onClick={() => navigate('/payments')}
-        />
+      {/* ── KPI Cards: Today's Patients & Lab Tests Only ── */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
 
-        {/* 2. Today's Pending Payments */}
-        <CashierStatCard
-          icon={CreditCard}
-          color="amber"
-          label="Today's Pending Payments"
-          value={formatMoney(todayPendingTotal, 2)}
-          footer={`${todayPendingCount} invoice${todayPendingCount === 1 ? '' : 's'} awaiting collection today`}
-          footerTone={todayPendingCount > 0 ? 'warning' : 'positive'}
-          onClick={() => navigate('/billing')}
-        />
-
-        {/* 3. Today's Appointments */}
-        <CashierStatCard
-          icon={CalendarDays}
-          color="blue"
-          label="Today's Appointments"
-          value={todayApptsCount.toLocaleString()}
-          footer="Scheduled on today's calendar"
-          footerTone="neutral"
-          onClick={() => navigate('/appointments')}
-        />
-
-        {/* 4. Live Queue / Waiting Patients */}
+        {/* 1. Today's Patients */}
         <CashierStatCard
           icon={Users}
-          color="violet"
-          label="Waiting Queue"
+          color="blue"
+          label="Today's Patients"
           value={waitingPatientsCount.toLocaleString()}
-          footer={`${waitingPatientsCount} patient${waitingPatientsCount === 1 ? '' : 's'} waiting in queue`}
-          footerTone={waitingPatientsCount > 0 ? 'warning' : 'positive'}
+          footer={`${waitingPatientsCount} patient${waitingPatientsCount === 1 ? '' : 's'} seen today`}
+          footerTone="neutral"
           onClick={() => navigate('/visits')}
+        />
+
+        {/* 2. Total Lab Tests Today */}
+        <CashierStatCard
+          icon={Clock}
+          color="violet"
+          label="Lab Tests Today"
+          value={todayApptsCount.toLocaleString()}
+          footer="Total laboratory tests requested today"
+          footerTone="neutral"
+          onClick={() => navigate('/lab')}
         />
 
       </div>
 
-      {/* ── Operational Shift Workspaces ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        
-        {/* Left Column (8 cols): Today's Pending Invoices & Recent Settled Receipts */}
-        <div className="lg:col-span-8 space-y-5">
-          
-          {/* Today's Pending Invoices */}
-          <div className={`${CARD_CLASS} p-5`}>
-            <div className="flex items-center justify-between mb-4">
-              <div>
-                <div className="flex items-center gap-2">
-                  <h3 className="text-[15px] font-bold text-slate-900 dark:text-white">
-                    Today's Pending Invoices
-                  </h3>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-400">
-                    {todayInvoices.length} Pending
-                  </span>
-                </div>
-                <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">
-                  Invoices issued today requiring cashier collection and receipt generation.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => navigate('/billing')}
-                className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
-              >
-                Open Billing &rarr;
-              </button>
+      {/* ── Quick Links ── */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {[
+          { label: 'Patients & History', path: '/patients', color: 'bg-blue-50 hover:bg-blue-100 text-blue-800 dark:bg-blue-950/40 dark:text-blue-300', icon: Users },
+          { label: 'Visits & Queue', path: '/visits', color: 'bg-indigo-50 hover:bg-indigo-100 text-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-300', icon: Clock },
+          { label: 'Pharmacy', path: '/pharmacy', color: 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300', icon: CheckCircle2 },
+          { label: 'Laboratory', path: '/lab', color: 'bg-violet-50 hover:bg-violet-100 text-violet-800 dark:bg-violet-950/40 dark:text-violet-300', icon: AlertCircle }
+        ].map(({ label, path, color, icon: Icon }) => (
+          <button
+            key={path}
+            type="button"
+            onClick={() => navigate(path)}
+            className={`w-full flex items-center justify-between px-4 py-3.5 rounded-xl font-bold text-sm transition cursor-pointer ${color}`}
+          >
+            <div className="flex items-center gap-2.5">
+              <Icon className="w-4 h-4" />
+              <span>{label}</span>
             </div>
-
-            {todayInvoices.length === 0 ? (
-              <div className="py-10 text-center space-y-2">
-                <div className="w-12 h-12 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-500 flex items-center justify-center mx-auto">
-                  <CheckCircle2 className="w-6 h-6" />
-                </div>
-                <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">
-                  All invoices generated today are fully settled!
-                </p>
-                <p className="text-xs text-slate-400">
-                  New invoices generated from patient visits or pharmacy will appear here instantly.
-                </p>
-              </div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead>
-                    <tr className="border-b border-slate-100 dark:border-slate-800 text-slate-400 font-semibold uppercase text-[10px]">
-                      <th className="pb-2.5">Invoice #</th>
-                      <th className="pb-2.5">Patient</th>
-                      <th className="pb-2.5">Doctor</th>
-                      <th className="pb-2.5 text-right">Total</th>
-                      <th className="pb-2.5 text-right">Balance Due</th>
-                      <th className="pb-2.5 text-center">Action</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                    {todayInvoices.slice(0, 6).map((inv) => (
-                      <tr key={inv._id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
-                        <td className="py-3 font-mono font-bold text-slate-900 dark:text-white">
-                          {inv.invoice_number}
-                        </td>
-                        <td className="py-3">
-                          <p className="font-bold text-slate-800 dark:text-slate-200">{inv.patient_id?.name || 'Walk-in'}</p>
-                          <p className="text-[10px] text-slate-400 font-mono">{inv.patient_id?.patient_number || inv.patient_id?.telephone || ''}</p>
-                        </td>
-                        <td className="py-3 text-slate-600 dark:text-slate-300">
-                          {inv.doctor_id?.full_name || inv.doctor_id?.username || 'Attending Doctor'}
-                        </td>
-                        <td className="py-3 text-right font-mono font-semibold text-slate-700 dark:text-slate-300">
-                          {formatMoney(inv.total_amount, 2)}
-                        </td>
-                        <td className="py-3 text-right font-mono font-bold text-rose-600 dark:text-rose-400">
-                          {formatMoney(inv.balance, 2)}
-                        </td>
-                        <td className="py-3 text-center">
-                          <button
-                            type="button"
-                            onClick={() => navigate('/billing')}
-                            className="px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] rounded-lg shadow-xs transition cursor-pointer"
-                          >
-                            Collect
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
-
-          {/* Today's Settled Receipts */}
-          <div className={`${CARD_CLASS} p-5`}>
-            <div className="flex items-center justify-between mb-4">
-              <div>
-                <div className="flex items-center gap-2">
-                  <h3 className="text-[15px] font-bold text-slate-900 dark:text-white">
-                    Today's Settled Receipts
-                  </h3>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-400">
-                    {recentPayments.length} Settled
-                  </span>
-                </div>
-                <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">
-                  Payments received and confirmed by the cashier during today's shift.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => navigate('/payments')}
-                className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
-              >
-                View All Receipts &rarr;
-              </button>
-            </div>
-
-            {recentPayments.length === 0 ? (
-              <p className="text-center py-8 text-xs text-slate-400">
-                No receipts recorded yet today. When payments are recorded, they will appear here.
-              </p>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead>
-                    <tr className="border-b border-slate-100 dark:border-slate-800 text-slate-400 font-semibold uppercase text-[10px]">
-                      <th className="pb-2.5">Receipt #</th>
-                      <th className="pb-2.5">Time</th>
-                      <th className="pb-2.5">Patient</th>
-                      <th className="pb-2.5">Method</th>
-                      <th className="pb-2.5 text-right">Amount Paid</th>
-                      <th className="pb-2.5 text-center">Receipt</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                    {recentPayments.slice(0, 6).map((pmt) => (
-                      <tr key={pmt._id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
-                        <td className="py-3 font-mono font-bold text-slate-900 dark:text-white">
-                          {pmt.receipt_number || '—'}
-                        </td>
-                        <td className="py-3 text-slate-500 font-mono text-[11px]">
-                          {new Date(pmt.payment_date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                        </td>
-                        <td className="py-3 font-medium text-slate-800 dark:text-slate-200">
-                          {pmt.patient_id?.name || 'Patient'}
-                        </td>
-                        <td className="py-3">
-                          <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-medium text-[11px]">
-                            {pmt.payment_method || 'Cash'}
-                          </span>
-                        </td>
-                        <td className="py-3 text-right font-mono font-bold text-emerald-600 dark:text-emerald-400">
-                          {formatMoney(pmt.amount, 2)}
-                        </td>
-                        <td className="py-3 text-center">
-                          <button
-                            type="button"
-                            onClick={() => setSelectedPaymentForReceipt(pmt)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300 font-bold text-[11px] rounded-lg transition cursor-pointer"
-                          >
-                            <Printer className="w-3 h-3" />
-                            <span>Print</span>
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
-
-        </div>
-
-        {/* Right Column (4 cols): Today's Appointments & Live Flow */}
-        <div className="lg:col-span-4 space-y-5">
-          
-          {/* Today's Appointments */}
-          <div className={`${CARD_CLASS} p-5`}>
-            <div className="flex items-center justify-between mb-3.5">
-              <h3 className="text-[15px] font-bold text-slate-900 dark:text-white">
-                Today's Appointments
-              </h3>
-              <button
-                type="button"
-                onClick={() => navigate('/appointments')}
-                className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
-              >
-                View all
-              </button>
-            </div>
-
-            {appointments.length === 0 ? (
-              <p className="text-center py-8 text-xs text-slate-400">No appointments scheduled for today.</p>
-            ) : (
-              <ul className="space-y-2">
-                {appointments.slice(0, 5).map((a, idx) => {
-                  const pName = a.patient_id?.name || 'Patient';
-                  return (
-                    <li
-                      key={a._id || idx}
-                      className="p-2.5 rounded-xl border border-slate-100 dark:border-slate-800/80 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition flex items-center justify-between gap-2.5"
-                    >
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono text-[11px] font-bold text-slate-500">
-                            {formatApptTime(a.appointment_time)}
-                          </span>
-                          <span className="font-bold text-xs text-slate-900 dark:text-white truncate">
-                            {pName}
-                          </span>
-                        </div>
-                        <p className="text-[11px] text-slate-400 truncate mt-0.5">
-                          {a.reason || 'General Consultation'}
-                        </p>
-                      </div>
-                      <span
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
-                          APPT_STATUS_STYLES[a.status] || APPT_STATUS_STYLES.Scheduled
-                        }`}
-                      >
-                        {a.status || 'Scheduled'}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </div>
-
-          {/* Quick Desk Actions */}
-          <div className={`${CARD_CLASS} p-5 space-y-3`}>
-            <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-              Quick Cashier Actions
-            </h3>
-            <div className="space-y-2">
-              <button
-                type="button"
-                onClick={() => navigate('/payments')}
-                className="w-full flex items-center justify-between px-3.5 py-2.5 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:hover:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 rounded-xl font-bold text-xs transition cursor-pointer"
-              >
-                <div className="flex items-center gap-2">
-                  <Receipt className="w-4 h-4" />
-                  <span>Record Payment & Receipt</span>
-                </div>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => navigate('/billing')}
-                className="w-full flex items-center justify-between px-3.5 py-2.5 bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/40 dark:hover:bg-blue-950/60 text-blue-800 dark:text-blue-300 rounded-xl font-bold text-xs transition cursor-pointer"
-              >
-                <div className="flex items-center gap-2">
-                  <CreditCard className="w-4 h-4" />
-                  <span>Consolidated Invoices Ledger</span>
-                </div>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => navigate('/patients')}
-                className="w-full flex items-center justify-between px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 rounded-xl font-bold text-xs transition cursor-pointer"
-              >
-                <div className="flex items-center gap-2">
-                  <Users className="w-4 h-4" />
-                  <span>Register Patient / Check-in</span>
-                </div>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-
-        </div>
-
+            <ArrowRight className="w-4 h-4 opacity-70" />
+          </button>
+        ))}
       </div>
 
       {/* Printable Receipt Modal */}
