@@ -5,7 +5,8 @@ import {
   getDashboardStatsApi,
   getAppointmentsApi,
   getInvoicesApi,
-  getVisitsApi
+  getVisitsApi,
+  getLabRequestsApi
 } from '../../api/endpoints.js';
 import ReceiptModal from '../../components/ui/ReceiptModal.jsx';
 import {
@@ -108,6 +109,8 @@ const CashierDashboard = () => {
   const [todayInvoices, setTodayInvoices] = useState([]);
   const [recentPayments, setRecentPayments] = useState([]);
   const [waitingVisits, setWaitingVisits] = useState([]);
+  const [todayPatientsCount, setTodayPatientsCount] = useState(0);
+  const [todayLabCount, setTodayLabCount] = useState(0);
   const [selectedPaymentForReceipt, setSelectedPaymentForReceipt] = useState(null);
 
   useEffect(() => {
@@ -118,11 +121,12 @@ const CashierDashboard = () => {
       const todayKey = toLocalDateKey(new Date());
 
       try {
-        const [statsRes, apptsRes, invsRes, visitsRes] = await Promise.all([
+        const [statsRes, apptsRes, invsRes, visitsRes, labRes] = await Promise.all([
           getDashboardStatsApi().catch(() => ({ data: { data: {} } })),
           getAppointmentsApi({ date: todayKey }).catch(() => ({ data: { data: [] } })),
           getInvoicesApi({ limit: 50 }).catch(() => ({ data: { data: [] } })),
-          getVisitsApi({ status: 'Waiting' }).catch(() => ({ data: { data: [] } }))
+          getVisitsApi({ limit: 200 }).catch(() => ({ data: { data: [] } })),
+          getLabRequestsApi({ limit: 200 }).catch(() => ({ data: { data: [] } }))
         ]);
 
         if (cancelled) return;
@@ -152,9 +156,23 @@ const CashierDashboard = () => {
           setRecentPayments(sData.todayRecentPayments);
         }
 
-        // Live visits waiting
-        const vList = visitsRes.data?.data || [];
-        setWaitingVisits(vList);
+        // Today's visits (all statuses) — count unique patients seen today
+        const allVisits = visitsRes.data?.data || [];
+        const todayVisits = allVisits.filter((v) => {
+          const vDate = new Date(v.createdAt || v.visit_date);
+          return vDate >= startOfToday;
+        });
+        setWaitingVisits(todayVisits);
+        setTodayPatientsCount(todayVisits.length);
+
+        // Today's lab requests
+        const allLab = labRes.data?.data || [];
+        const todayLab = allLab.filter((lr) => {
+          const lDate = new Date(lr.createdAt || lr.requested_at);
+          return lDate >= startOfToday;
+        });
+        setTodayLabCount(todayLab.length);
+
       } catch (err) {
         console.error('Error loading Cashier Dashboard data:', err);
       } finally {
@@ -175,6 +193,7 @@ const CashierDashboard = () => {
   const todayTransactionsCount = stats?.financials?.todayTransactionsCount ?? recentPayments.length;
   const todayApptsCount = appointments.length;
   const waitingPatientsCount = waitingVisits.length;
+  // todayPatientsCount and todayLabCount set via setState in useEffect
 
   const todayDateFormatted = new Date().toLocaleDateString('en-US', {
     weekday: 'long',
@@ -218,10 +237,10 @@ const CashierDashboard = () => {
           icon={Users}
           color="blue"
           label="Today's Patients"
-          value={waitingPatientsCount.toLocaleString()}
-          footer={`${waitingPatientsCount} patient${waitingPatientsCount === 1 ? '' : 's'} seen today`}
+          value={todayPatientsCount.toLocaleString()}
+          footer={`${todayPatientsCount} patient${todayPatientsCount === 1 ? '' : 's'} seen today`}
           footerTone="neutral"
-          onClick={() => navigate('/visits')}
+          onClick={() => navigate('/patients')}
         />
 
         {/* 2. Total Lab Tests Today */}
@@ -229,7 +248,7 @@ const CashierDashboard = () => {
           icon={Clock}
           color="violet"
           label="Lab Tests Today"
-          value={todayApptsCount.toLocaleString()}
+          value={todayLabCount.toLocaleString()}
           footer="Total laboratory tests requested today"
           footerTone="neutral"
           onClick={() => navigate('/lab')}
@@ -238,10 +257,9 @@ const CashierDashboard = () => {
       </div>
 
       {/* ── Quick Links ── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {[
           { label: 'Patients & History', path: '/patients', color: 'bg-blue-50 hover:bg-blue-100 text-blue-800 dark:bg-blue-950/40 dark:text-blue-300', icon: Users },
-          { label: 'Visits & Queue', path: '/visits', color: 'bg-indigo-50 hover:bg-indigo-100 text-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-300', icon: Clock },
           { label: 'Pharmacy', path: '/pharmacy', color: 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300', icon: CheckCircle2 },
           { label: 'Laboratory', path: '/lab', color: 'bg-violet-50 hover:bg-violet-100 text-violet-800 dark:bg-violet-950/40 dark:text-violet-300', icon: AlertCircle }
         ].map(({ label, path, color, icon: Icon }) => (
