@@ -5,6 +5,7 @@ import {
   getVisitsApi,
   getVisitByIdApi,
   createVisitApi,
+  deleteVisitApi,
   getPatientsApi,
   getDoctorsApi,
   updateVisitStatusApi,
@@ -49,7 +50,8 @@ import {
   Percent,
   ShieldCheck,
   ArrowUpDown,
-  Printer
+  Printer,
+  Trash2
 } from 'lucide-react';
 import SearchableSelect from '../../components/ui/SearchableSelect.jsx';
 
@@ -91,6 +93,14 @@ const VisitList = () => {
   const [isTokenModalOpen, setIsTokenModalOpen] = useState(false);
   const [currentPayment, setCurrentPayment] = useState(null);
   const [tokenVisit, setTokenVisit] = useState(null);
+  const [visitToDelete, setVisitToDelete] = useState(null);
+  const [deletingVisit, setDeletingVisit] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
+  const [successMsg, setSuccessMsg] = useState('');
+
+  const canDeleteVisit =
+    user?.is_super_admin ||
+    ['Super Admin', 'Admin', 'Doctor', 'Receptionist/Cashier'].includes(user?.role);
 
   // Catalogs
   const [services, setServices] = useState([]);
@@ -274,6 +284,33 @@ const VisitList = () => {
       return res.data?.data;
     } catch (err) {
       console.error('Error fetching visit details:', err);
+    }
+  };
+
+  const handleOpenDeleteVisit = (visit) => {
+    setDeleteError('');
+    setVisitToDelete(visit);
+  };
+
+  const handleConfirmDeleteVisit = async () => {
+    if (!visitToDelete) return;
+    setDeletingVisit(true);
+    setDeleteError('');
+    try {
+      const res = await deleteVisitApi(visitToDelete._id);
+      const deletedNum = visitToDelete.visit_number;
+      if (selectedVisit?._id === visitToDelete._id) {
+        setSelectedVisit(null);
+        setVisitDetails(null);
+      }
+      setVisitToDelete(null);
+      setSuccessMsg(res.data?.message || `Visit ${deletedNum} removed from queue.`);
+      setTimeout(() => setSuccessMsg(''), 4000);
+      fetchVisits();
+    } catch (err) {
+      setDeleteError(err.response?.data?.message || 'Failed to delete visit');
+    } finally {
+      setDeletingVisit(false);
     }
   };
 
@@ -555,6 +592,23 @@ const VisitList = () => {
         </div>
       </div>
 
+      {/* Success feedback banner */}
+      {successMsg && (
+        <div className="flex items-center justify-between gap-2 px-4 py-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-2xl text-xs font-semibold">
+          <div className="flex items-center gap-2">
+            <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
+            <span>{successMsg}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setSuccessMsg('')}
+            className="text-emerald-700 hover:text-emerald-900 font-bold cursor-pointer"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
       {/* Patient Journey Flow Diagram Bar */}
       <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-xs overflow-x-auto momentum-scroll">
         <div className="flex items-center justify-between min-w-[800px] text-[11px] font-bold text-slate-400">
@@ -774,10 +828,22 @@ const VisitList = () => {
                           <button
                             onClick={() => navigate(`/patients/${patient._id}`)}
                             title="Patient 360 Profile"
-                            className="p-1.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg transition"
+                            className="p-1.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg transition cursor-pointer"
                           >
                             <FileText className="w-4 h-4" />
                           </button>
+
+                          {/* Delete visit from queue */}
+                          {canDeleteVisit && (
+                            <button
+                              type="button"
+                              onClick={() => handleOpenDeleteVisit(v)}
+                              title="Delete Visit / Queue Entry"
+                              className="p-1.5 bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-600 rounded-lg transition cursor-pointer"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          )}
 
                         </div>
                       </td>
@@ -1901,6 +1967,85 @@ const VisitList = () => {
             </button>
           </div>
         </form>
+      </Modal>
+
+      {/* Delete Visit / Queue Entry Confirmation Modal */}
+      <Modal
+        isOpen={Boolean(visitToDelete)}
+        onClose={() => {
+          if (!deletingVisit) {
+            setVisitToDelete(null);
+            setDeleteError('');
+          }
+        }}
+        icon={Trash2}
+        title="Delete Visit from Queue"
+        subtitle="Remove an invalid, duplicate, or test entry from Visits & Queue."
+        maxWidth="max-w-md"
+      >
+        <div className="space-y-4 text-xs">
+          {deleteError && (
+            <div className="flex items-center gap-2 p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl font-semibold">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{deleteError}</span>
+            </div>
+          )}
+
+          <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-xl space-y-2.5 text-rose-900">
+            <div className="font-bold flex items-center gap-1.5 text-rose-800">
+              <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+              <span>Are you sure you want to permanently delete this visit?</span>
+            </div>
+
+            <div className="bg-white/85 p-2.5 rounded-lg border border-rose-100 space-y-1">
+              <div className="flex justify-between gap-2">
+                <span className="text-slate-500">Visit #:</span>
+                <span className="font-mono font-bold text-blue-700">{visitToDelete?.visit_number}</span>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-slate-500">Patient:</span>
+                <span className="font-bold text-slate-900 text-right">{visitToDelete?.patient_id?.name || '—'}</span>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-slate-500">Doctor:</span>
+                <span className="font-semibold text-slate-700 text-right">
+                  Dr. {(visitToDelete?.doctor_id?.full_name || visitToDelete?.doctor_id?.username || '').replace(/^Dr\.\s*/i, '')}
+                </span>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-slate-500">Status:</span>
+                <span className="font-bold text-slate-800">{visitToDelete?.status}</span>
+              </div>
+            </div>
+
+            <p className="text-[11px] text-rose-700 leading-relaxed">
+              This will permanently delete this queue entry and any consultation, lab, treatment, prescription, or billing records linked to this visit. The patient profile will remain intact.
+            </p>
+          </div>
+
+          <div className="flex justify-end gap-2.5 pt-2">
+            <button
+              type="button"
+              disabled={deletingVisit}
+              onClick={() => {
+                setVisitToDelete(null);
+                setDeleteError('');
+              }}
+              className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs transition cursor-pointer disabled:opacity-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={deletingVisit}
+              onClick={handleConfirmDeleteVisit}
+              className="px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-xl shadow-md transition cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
+            >
+              <Trash2 className="w-4 h-4" />
+              <span>{deletingVisit ? 'Deleting...' : 'Yes, Delete Visit'}</span>
+            </button>
+          </div>
+        </div>
       </Modal>
 
     </div>

@@ -4,9 +4,10 @@ import {
   getVisits,
   getVisitById,
   createVisit,
-  updateVisitStatus
+  updateVisitStatus,
+  deleteVisit
 } from '../controllers/visit.controller.js';
-import { protect } from '../middleware/auth.js';
+import { protect, authorize } from '../middleware/auth.js';
 
 const router = express.Router();
 
@@ -17,7 +18,8 @@ router.route('/')
   .post(createVisit);
 
 router.route('/:id')
-  .get(getVisitById);
+  .get(getVisitById)
+  .delete(authorize('Admin', 'Doctor', 'Receptionist/Cashier'), deleteVisit);
 
 router.patch('/:id/status', updateVisitStatus);
 

@@ -9,6 +9,8 @@ import LabResult from '../models/LabResult.js';
 import Treatment from '../models/Treatment.js';
 import Payment from '../models/Payment.js';
 import Followup from '../models/Followup.js';
+import Prescription from '../models/Prescription.js';
+import Medicine from '../models/Medicine.js';
 import { generateVisitNumber, generateInvoiceNumber } from '../utils/generateId.js';
 import { logAudit } from '../middleware/audit.js';
 
@@ -250,6 +252,95 @@ export const updateVisitStatus = async (req, res, next) => {
 
     const updated = await Visit.findOne({ _id: visit._id, tenant_id: req.tenantId }).populate('patient_id').populate('doctor_id', 'full_name username');
     res.json({ success: true, data: updated });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const deleteVisit = async (req, res, next) => {
+  try {
+    const visit = await Visit.findOne({ _id: req.params.id, tenant_id: req.tenantId })
+      .populate('patient_id', 'name patient_number')
+      .populate('doctor_id', 'full_name username');
+
+    if (!visit) {
+      return res.status(404).json({ success: false, message: 'Visit not found' });
+    }
+
+    // Strict Doctor Scoping: doctors can only delete visits assigned to them
+    const visitDoctorId = (visit.doctor_id?._id || visit.doctor_id)?.toString();
+    if (req.user?.role === 'Doctor' && visitDoctorId !== req.user._id.toString()) {
+      return res.status(403).json({
+        success: false,
+        message: 'Access denied. You can only delete visits assigned to you.'
+      });
+    }
+
+    const visitId = visit._id;
+
+    // Collect linked invoices, lab requests, and prescriptions before deletion
+    const [visitInvoices, visitLabRequests, visitPrescriptions] = await Promise.all([
+      Invoice.find({ visit_id: visitId, tenant_id: req.tenantId }).select('_id'),
+      LabRequest.find({ visit_id: visitId, tenant_id: req.tenantId }).select('_id'),
+      Prescription.find({ visit_id: visitId, tenant_id: req.tenantId })
+    ]);
+
+    const invoiceIds = visitInvoices.map(inv => inv._id);
+    const labRequestIds = visitLabRequests.map(lr => lr._id);
+
+    // Restore medicine stock for any dispensed items belonging to this visit
+    for (const rx of visitPrescriptions) {
+      if (rx.status === 'Dispensed' && Array.isArray(rx.items)) {
+        for (const item of rx.items) {
+          if (item.medicine_id && item.is_purchased && item.status === 'Dispensed' && item.quantity > 0) {
+            await Medicine.findOneAndUpdate(
+              { _id: item.medicine_id, tenant_id: req.tenantId },
+              { $inc: { stock_quantity: item.quantity } }
+            );
+          }
+        }
+      }
+    }
+
+    const paymentQuery = invoiceIds.length > 0
+      ? { tenant_id: req.tenantId, $or: [{ visit_id: visitId }, { invoice_id: { $in: invoiceIds } }] }
+      : { tenant_id: req.tenantId, visit_id: visitId };
+
+    const labResultQuery = labRequestIds.length > 0
+      ? { tenant_id: req.tenantId, $or: [{ visit_id: visitId }, { request_id: { $in: labRequestIds } }] }
+      : { tenant_id: req.tenantId, visit_id: visitId };
+
+    await Promise.all([
+      Visit.deleteOne({ _id: visitId, tenant_id: req.tenantId }),
+      Consultation.deleteMany({ visit_id: visitId, tenant_id: req.tenantId }),
+      Treatment.deleteMany({ visit_id: visitId, tenant_id: req.tenantId }),
+      LabRequest.deleteMany({ visit_id: visitId, tenant_id: req.tenantId }),
+      LabResult.deleteMany(labResultQuery),
+      Prescription.deleteMany({ visit_id: visitId, tenant_id: req.tenantId }),
+      Invoice.deleteMany({ visit_id: visitId, tenant_id: req.tenantId }),
+      Payment.deleteMany(paymentQuery),
+      Followup.deleteMany({ visit_id: visitId, tenant_id: req.tenantId })
+    ]);
+
+    await logAudit({
+      user: req.user,
+      tenant_id: req.tenantId,
+      action: 'DELETE_VISIT',
+      entity: 'Visit',
+      entity_id: visitId,
+      details: {
+        visit_number: visit.visit_number,
+        patient_name: visit.patient_id?.name || '',
+        patient_number: visit.patient_id?.patient_number || '',
+        doctor_name: visit.doctor_id?.full_name || visit.doctor_id?.username || '',
+        status: visit.status
+      }
+    });
+
+    res.json({
+      success: true,
+      message: `Visit ${visit.visit_number} and associated records deleted successfully.`
+    });
   } catch (error) {
     next(error);
   }

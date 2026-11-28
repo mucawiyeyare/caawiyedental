@@ -22,6 +22,7 @@ export const getVisitsApi = (params) => api.get('/visits', { params });
 export const getVisitByIdApi = (id) => api.get(`/visits/${id}`);
 export const createVisitApi = (data) => api.post('/visits', data);
 export const updateVisitStatusApi = (id, data) => api.patch(`/visits/${id}/status`, data);
+export const deleteVisitApi = (id) => api.delete(`/visits/${id}`);
 
 // Consultations
 export const getConsultationsApi = (params) => api.get('/consultations', { params });
