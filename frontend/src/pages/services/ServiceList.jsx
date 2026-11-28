@@ -3,7 +3,9 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { getServicesApi, createServiceApi, updateServiceApi, deleteServiceApi } from '../../api/endpoints.js';
 import Modal from '../../components/ui/Modal.jsx';
 import StatusBadge from '../../components/ui/StatusBadge.jsx';
-import { Sparkles, Search, Plus, Edit2, CheckCircle2, Trash2, Stethoscope, ArrowUpDown } from 'lucide-react';
+import { Sparkles, Search, Plus, Trash2, ArrowUpDown, DollarSign, AlertCircle } from 'lucide-react';
+
+const formatServicePrice = (price) => `$${Number(price || 0).toFixed(2)}`;
 
 const ServiceList = () => {
   const { user } = useAuth();
@@ -20,10 +22,11 @@ const ServiceList = () => {
   const [formData, setFormData] = useState({
     service_name: '',
     category: 'General Dentistry',
-    price: 0,
+    price: '',
     description: '',
     status: 'Active'
   });
+  const [formError, setFormError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -43,12 +46,13 @@ const ServiceList = () => {
   };
 
   const handleOpenModal = (service = null) => {
+    setFormError('');
     if (service) {
       setEditingService(service);
       setFormData({
         service_name: service.service_name,
         category: service.category,
-        price: service.price || 0,
+        price: service.price !== undefined && service.price !== null ? String(service.price) : '',
         description: service.description || '',
         status: service.status
       });
@@ -57,7 +61,7 @@ const ServiceList = () => {
       setFormData({
         service_name: '',
         category: 'General Dentistry',
-        price: 0,
+        price: '',
         description: '',
         status: 'Active'
       });
@@ -80,23 +84,31 @@ const ServiceList = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setFormError('');
+
+    const parsedPrice = formData.price === '' ? 0 : Number(formData.price);
+    if (Number.isNaN(parsedPrice) || parsedPrice < 0) {
+      setFormError('Please enter a valid non-negative price.');
+      return;
+    }
+
     setSubmitting(true);
     try {
+      const payload = {
+        ...formData,
+        service_name: formData.service_name.trim(),
+        price: parsedPrice
+      };
       if (editingService) {
-        await updateServiceApi(editingService._id, {
-          ...formData,
-          price: Number(formData.price || 0)
-        });
+        await updateServiceApi(editingService._id, payload);
       } else {
-        await createServiceApi({
-          ...formData,
-          price: Number(formData.price || 0)
-        });
+        await createServiceApi(payload);
       }
       setIsModalOpen(false);
       fetchServices();
     } catch (err) {
       console.error('Error saving service:', err);
+      setFormError(err.response?.data?.message || 'Error saving dental procedure');
     } finally {
       setSubmitting(false);
     }
@@ -107,7 +119,7 @@ const ServiceList = () => {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-2xl font-black text-slate-900 tracking-tight">Dental Procedures Catalog</h1>
-          <p className="text-xs text-slate-500">Configure clinical procedures across General Dentistry, Orthodontics, Oral Surgery, and Cosmetics (Prices are set by Doctor during treatment)</p>
+          <p className="text-xs text-slate-500">Configure clinical procedures and standard pricing across General Dentistry, Orthodontics, Oral Surgery, and Cosmetics</p>
         </div>
 
         {isAdmin && (
@@ -197,6 +209,11 @@ const ServiceList = () => {
                       Category <ArrowUpDown className="w-3 h-3 text-slate-400" />
                     </span>
                   </th>
+                  <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap text-right">
+                    <span className="inline-flex items-center gap-1.5 justify-end">
+                      Price ($) <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                    </span>
+                  </th>
                   <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
                     Status
                   </th>
@@ -205,18 +222,24 @@ const ServiceList = () => {
               </thead>
               <tbody>
                 {services.map(s => (
-                  <tr key={s._id} className="hover:bg-slate-50/80 transition">
+                  <tr key={s._id} className="border-b border-slate-100 hover:bg-slate-50/80 transition">
                     <td className="py-4 px-6 font-mono font-bold text-blue-600">
                       {s.service_code}
                     </td>
                     <td className="py-4 px-4">
-                      <span className="font-bold text-slate-900 block">{s.service_name}</span>
+                      <span className="font-bold text-slate-900 block">
+                        {s.service_name}{' '}
+                        <span className="font-mono font-bold text-emerald-700">({formatServicePrice(s.price)})</span>
+                      </span>
                       {s.description && <span className="text-[11px] text-slate-400 block">{s.description}</span>}
                     </td>
                     <td className="py-4 px-4">
                       <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">
                         {s.category}
                       </span>
+                    </td>
+                    <td className="py-4 px-5 text-right font-mono font-bold text-emerald-700 whitespace-nowrap">
+                      {formatServicePrice(s.price)}
                     </td>
                     <td className="py-4 px-4">
                       <StatusBadge status={s.status} />
@@ -258,6 +281,13 @@ const ServiceList = () => {
         maxWidth="max-w-xl"
       >
         <form onSubmit={handleSubmit} className="space-y-3.5 text-xs">
+          {formError && (
+            <div className="p-2.5 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-[11px] font-bold flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{formError}</span>
+            </div>
+          )}
+
           <div>
             <label className="block text-[11px] font-bold text-slate-700 mb-1">Procedure Name *</label>
             <input
@@ -287,6 +317,7 @@ const ServiceList = () => {
                 <option value="Cosmetic Dentistry">Cosmetic Dentistry</option>
                 <option value="Pediatric Dentistry">Pediatric Dentistry</option>
                 <option value="Diagnostic / X-Ray">Diagnostic / X-Ray</option>
+                <option value="Other">Other</option>
               </select>
             </div>
 
@@ -303,12 +334,28 @@ const ServiceList = () => {
             </div>
           </div>
 
-          <div className="p-3 bg-blue-50/70 border border-blue-100 rounded-xl text-blue-800 text-[11px] flex items-start gap-2.5">
-            <Stethoscope className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
-            <div>
-              <p className="font-bold">Doctor-Determined Pricing</p>
-              <p className="text-blue-600 text-[10px] leading-relaxed">Procedure fee is determined directly by the treating Doctor based on clinical assessment, tooth complexity, and materials used.</p>
+          <div>
+            <label className="block text-[11px] font-bold text-slate-700 mb-1">Price ($) *</label>
+            <div className="relative">
+              <DollarSign className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="number"
+                required
+                min="0"
+                step="0.01"
+                value={formData.price}
+                onChange={(e) => setFormData({ ...formData, price: e.target.value })}
+                placeholder="0.00"
+                className="w-full pl-8 pr-3.5 py-2 rounded-xl border border-slate-200 text-xs font-mono font-bold text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 bg-white transition"
+              />
             </div>
+            <p className="text-[10px] text-slate-400 mt-1">
+              Displayed as{' '}
+              <span className="font-semibold text-slate-600">
+                {formData.service_name.trim() || 'Service Name'} ({formatServicePrice(formData.price)})
+              </span>
+              . Doctors can still adjust or discount the fee during treatment.
+            </p>
           </div>
 
           <div>

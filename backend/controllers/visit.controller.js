@@ -129,18 +129,36 @@ export const createVisit = async (req, res, next) => {
     const isFirstVisit = visit_type === 'first';
     const visit_number = await generateVisitNumber(req.tenantId);
 
-    // Fetch consultation fee from settings or use provided value if this is a first visit
+    const VISIT_TYPE_LABELS = {
+      first: 'First Visit',
+      'follow-up': 'Follow-up Visit',
+      emergency: 'Emergency Visit',
+      review: 'Review Visit'
+    };
+    const visitTypeLabel = VISIT_TYPE_LABELS[visit_type] || 'Visit';
+
+    // Use provided consultation_fee for ANY visit type, or fall back to clinic setting on first visit
     let consultationFee = 0;
-    if (isFirstVisit) {
-      if (req.body.consultation_fee !== undefined && req.body.consultation_fee !== '' && !isNaN(Number(req.body.consultation_fee))) {
-        consultationFee = Number(req.body.consultation_fee);
-      } else {
-        const settings = await Setting.findOne({ tenant_id: req.tenantId });
-        consultationFee = settings?.consultation_fee !== undefined ? settings.consultation_fee : 3;
+    const hasExplicitFee =
+      req.body.consultation_fee !== undefined &&
+      req.body.consultation_fee !== null &&
+      req.body.consultation_fee !== '';
+
+    if (hasExplicitFee) {
+      const parsedFee = Number(req.body.consultation_fee);
+      if (Number.isNaN(parsedFee) || parsedFee < 0) {
+        return res.status(400).json({
+          success: false,
+          message: 'Consultation fee must be a valid non-negative number'
+        });
       }
+      consultationFee = parsedFee;
+    } else if (isFirstVisit && req.body.consultation_fee === undefined) {
+      const settings = await Setting.findOne({ tenant_id: req.tenantId });
+      consultationFee = settings?.consultation_fee !== undefined ? settings.consultation_fee : 3;
     }
 
-    const isFeeRequired = isFirstVisit && consultationFee > 0;
+    const isFeeRequired = consultationFee > 0;
 
     // Update patient assigned doctor if not set or provided
     if (doctor_id) {
@@ -159,7 +177,7 @@ export const createVisit = async (req, res, next) => {
       reason: reason || 'General Dental Consultation',
       complaint: complaint || '',
       visit_type: visit_type || 'follow-up',
-      consultation_fee: isFirstVisit ? consultationFee : 0,
+      consultation_fee: consultationFee,
       consultation_paid: !isFeeRequired,
       status: isFeeRequired ? 'Waiting for Payment' : 'Waiting for Doctor',
       status_history: [{
@@ -167,15 +185,15 @@ export const createVisit = async (req, res, next) => {
         changed_by: req.user._id,
         changed_at: new Date(),
         notes: isFeeRequired
-          ? `First Visit - Consultation fee $${consultationFee} applied`
+          ? `${visitTypeLabel} - Consultation fee $${consultationFee.toFixed(2)} applied`
           : isFirstVisit
           ? 'First Visit - Free Consultation (No fee) - Queued for Doctor'
-          : 'Visit created at Reception - Queued for Doctor'
+          : `${visitTypeLabel} created at Reception - Queued for Doctor`
       }]
     });
 
-    // Create consultation invoice for first visits
-    if (isFirstVisit && consultationFee > 0) {
+    // Create consultation invoice whenever a consultation fee > 0 is applied
+    if (isFeeRequired) {
       const invoice_number = await generateInvoiceNumber(req.tenantId);
       await Invoice.create({
         tenant_id: req.tenantId,
@@ -185,7 +203,7 @@ export const createVisit = async (req, res, next) => {
         doctor_id:  doctor_id,
         items: [{
           item_type: 'Consultation',
-          description: 'Consultation Fee – First Visit',
+          description: `Consultation Fee – ${visitTypeLabel}`,
           quantity: 1,
           unit_price: consultationFee,
           total_price: consultationFee,
@@ -212,8 +230,8 @@ export const createVisit = async (req, res, next) => {
     const populatedVisit = await Visit.findOne({ _id: visit._id, tenant_id: req.tenantId }).populate('patient_id').populate('doctor_id', 'full_name username');
     res.status(201).json({
       success: true,
-      message: isFirstVisit
-        ? `First visit created with $${consultationFee} consultation fee`
+      message: isFeeRequired
+        ? `${visitTypeLabel} created with $${consultationFee.toFixed(2)} consultation fee`
         : 'Patient visit created and queued for Doctor',
       data: populatedVisit
     });

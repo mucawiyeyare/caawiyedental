@@ -249,7 +249,9 @@ const ConsultationTokenModal = ({ isOpen, onClose, visit }) => {
               <div className="text-right">
                 <span className="text-[10px] font-bold text-slate-400 uppercase block">Consultation Fee</span>
                 <span className="font-mono font-black text-emerald-600 text-sm">
-                  ${Number(visit.consultation_fee || 20).toFixed(2)} (PAID)
+                  {Number(visit.consultation_fee ?? 0) > 0
+                    ? `$${Number(visit.consultation_fee).toFixed(2)} (${visit.consultation_paid ? 'PAID' : 'UNPAID'})`
+                    : '$0.00 (FREE)'}
                 </span>
               </div>
             </div>

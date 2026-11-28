@@ -27,10 +27,15 @@ export const getDentalServices = async (req, res, next) => {
 export const createDentalService = async (req, res, next) => {
   try {
     const service_code = req.body.service_code || await generateServiceCode(req.tenantId);
+    const parsedPrice = req.body.price !== undefined && req.body.price !== '' ? Number(req.body.price) : 0;
+    if (Number.isNaN(parsedPrice) || parsedPrice < 0) {
+      return res.status(400).json({ success: false, message: 'Service price must be a valid non-negative number' });
+    }
 
     const service = await DentalService.create({
       tenant_id: req.tenantId,
       ...req.body,
+      price: parsedPrice,
       service_code
     });
 
@@ -51,9 +56,18 @@ export const createDentalService = async (req, res, next) => {
 
 export const updateDentalService = async (req, res, next) => {
   try {
+    const updateData = { ...req.body };
+    if (updateData.price !== undefined) {
+      const parsedPrice = updateData.price === '' ? 0 : Number(updateData.price);
+      if (Number.isNaN(parsedPrice) || parsedPrice < 0) {
+        return res.status(400).json({ success: false, message: 'Service price must be a valid non-negative number' });
+      }
+      updateData.price = parsedPrice;
+    }
+
     const service = await DentalService.findOneAndUpdate(
       { _id: req.params.id, tenant_id: req.tenantId },
-      req.body,
+      updateData,
       { new: true, runValidators: true }
     );
 

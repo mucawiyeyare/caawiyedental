@@ -51,10 +51,10 @@ const BLOOD_GROUPS = [
 ];
 
 const VISIT_TYPES = [
-  { value: 'first', label: 'First Visit', desc: 'Consultation fee applied' },
-  { value: 'follow-up', label: 'Follow-up Visit', desc: 'No consultation fee' },
-  { value: 'emergency', label: 'Emergency Visit', desc: 'No consultation fee' },
-  { value: 'review', label: 'Review Visit', desc: 'No consultation fee' }
+  { value: 'first', label: 'First Visit', desc: 'Editable consultation fee' },
+  { value: 'follow-up', label: 'Follow-up Visit', desc: 'Optional consultation fee' },
+  { value: 'emergency', label: 'Emergency Visit', desc: 'Optional consultation fee' },
+  { value: 'review', label: 'Review Visit', desc: 'Optional consultation fee' }
 ];
 
 const EMPTY_FORM = {
@@ -79,12 +79,16 @@ const EMPTY_FORM = {
 const EMPTY_VISIT = {
   doctor_id: '',
   visit_type: 'first',
+  consultation_fee: '',
   reason: 'General Dental Consultation',
   complaint: ''
 };
 
 const PatientList = () => {
-  const { user } = useAuth();
+  const { user, tenant } = useAuth();
+  const defaultConsultFee = tenant?.consultation_fee !== undefined && tenant?.consultation_fee !== null
+    ? Number(tenant.consultation_fee)
+    : 3;
   const navigate = useNavigate();
   const [patients, setPatients] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -121,6 +125,7 @@ const PatientList = () => {
   // Form states
   const [formData, setFormData] = useState(EMPTY_FORM);
   const [visitData, setVisitData] = useState(EMPTY_VISIT);
+  const [visitFeeTouched, setVisitFeeTouched] = useState(false);
   const [formError, setFormError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -236,8 +241,12 @@ const PatientList = () => {
   };
 
   const openRegister = () => {
-    setFormData(EMPTY_FORM);
+    setFormData({
+      ...EMPTY_FORM,
+      consultation_fee: String(defaultConsultFee)
+    });
     setVisitData(EMPTY_VISIT);
+    setVisitFeeTouched(false);
     setFormError('');
     setSelectedPatient(null);
     setNewlyRegisteredPatient(null);
@@ -252,9 +261,11 @@ const PatientList = () => {
     setVisitData({
       doctor_id: '',
       visit_type: 'follow-up',
+      consultation_fee: '',
       reason: 'General Dental Consultation',
       complaint: ''
     });
+    setVisitFeeTouched(false);
     setFormError('');
     setPanelMode('visit');
   };
@@ -328,17 +339,15 @@ const PatientList = () => {
       if (res.data.success) {
         const newPatient = res.data.data;
 
-        // Automatically create a visit with the selected doctor and consultation fee
-        const fee = formData.consultation_fee !== '' && !isNaN(Number(formData.consultation_fee))
-          ? Number(formData.consultation_fee)
-          : 3;
+        // Automatically create a visit with the selected doctor and consultation fee (0 allowed)
+        const fee = formData.consultation_fee === '' ? 0 : Number(formData.consultation_fee);
         await createVisitApi({
           patient_id: newPatient._id,
           doctor_id: formData.doctor_id,
           reason: 'General Dental Consultation',
           complaint: '',
           visit_type: 'first',
-          consultation_fee: fee
+          consultation_fee: Number.isNaN(fee) || fee < 0 ? 0 : fee
         });
 
         // Redirect to visits page (patient flow)
@@ -362,6 +371,11 @@ const PatientList = () => {
       setFormError('Please select an assigned doctor');
       return;
     }
+    const parsedFee = visitData.consultation_fee === '' ? 0 : Number(visitData.consultation_fee);
+    if (Number.isNaN(parsedFee) || parsedFee < 0) {
+      setFormError('Consultation fee must be a valid non-negative amount');
+      return;
+    }
     setFormError('');
     setSubmitting(true);
     try {
@@ -370,7 +384,8 @@ const PatientList = () => {
         doctor_id: visitData.doctor_id,
         reason: visitData.reason,
         complaint: visitData.complaint,
-        visit_type: visitData.visit_type
+        visit_type: visitData.visit_type,
+        consultation_fee: parsedFee
       });
       closePanel();
       navigate('/visits');
@@ -417,7 +432,9 @@ const PatientList = () => {
       return { ...prev, [parts[0]]: { ...prev[parts[0]], [parts[1]]: val } };
     });
 
-  const isFirstVisit = visitData.visit_type === 'first';
+  const parsedVisitFee = visitData.consultation_fee === '' ? 0 : Math.max(0, Number(visitData.consultation_fee) || 0);
+  const hasVisitFee = parsedVisitFee > 0;
+  const selectedVisitTypeLabel = VISIT_TYPES.find((vt) => vt.value === visitData.visit_type)?.label || 'Visit';
 
   return (
     <div className="space-y-4">
@@ -840,14 +857,16 @@ const PatientList = () => {
                               ...f,
                               service_id: e.target.value,
                               service_name: sel?.service_name || f.service_name,
-                              price: sel?.price ? String(sel.price) : f.price
+                              price: sel ? String(sel.price ?? '') : f.price
                             }));
                           }}
                           className="w-full p-2.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:border-blue-500 cursor-pointer"
                         >
                           <option value="">-- Select from Catalog (Optional) --</option>
                           {chargeServices.map(s => (
-                            <option key={s._id} value={s._id}>{s.service_name} — {s.category}</option>
+                            <option key={s._id} value={s._id}>
+                              {s.service_name} (${Number(s.price || 0).toFixed(2)}) — {s.category}
+                            </option>
                           ))}
                         </select>
                       </div>
@@ -1261,7 +1280,7 @@ const PatientList = () => {
                               />
                             </div>
                             <p className="text-[11px] text-slate-400 mt-1">
-                              Default $3. Cashier or doctor can change this amount.
+                              Default ${defaultConsultFee.toFixed(2)}. Enter 0 for a free visit or any custom fee.
                             </p>
                           </div>
                         </div>
@@ -1332,7 +1351,17 @@ const PatientList = () => {
                             <button
                               key={vt.value}
                               type="button"
-                              onClick={() => setVisitData((v) => ({ ...v, visit_type: vt.value }))}
+                              onClick={() =>
+                                setVisitData((v) => ({
+                                  ...v,
+                                  visit_type: vt.value,
+                                  consultation_fee: visitFeeTouched
+                                    ? v.consultation_fee
+                                    : vt.value === 'first'
+                                    ? String(defaultConsultFee)
+                                    : ''
+                                }))
+                              }
                               className={`text-left p-2.5 rounded-xl border text-xs transition cursor-pointer ${
                                 selected
                                   ? 'border-blue-500 bg-blue-50/80 ring-1 ring-blue-300 shadow-xs'
@@ -1355,14 +1384,39 @@ const PatientList = () => {
                       </div>
                     </div>
 
+                    {/* Editable Consultation Fee Input (Applies to any visit type) */}
+                    <div>
+                      <label className="flex items-center justify-between text-[11px] font-bold text-slate-700 mb-1">
+                        <span>Consultation Fee ($)</span>
+                        <span className="text-[10px] text-slate-400 font-normal">Editable · Enter 0 or leave blank for free</span>
+                      </label>
+                      <div className="relative">
+                        <DollarSign className="w-4 h-4 text-emerald-600 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          value={visitData.consultation_fee}
+                          onChange={(e) => {
+                            setVisitFeeTouched(true);
+                            setVisitData((v) => ({ ...v, consultation_fee: e.target.value }));
+                          }}
+                          placeholder="0.00"
+                          className="w-full pl-9 pr-3.5 py-2 rounded-xl border border-slate-200 text-xs font-mono font-bold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 bg-white transition"
+                        />
+                      </div>
+                    </div>
+
                     {/* Consultation Fee Status Notification */}
-                    {isFirstVisit ? (
+                    {hasVisitFee ? (
                       <div className="flex items-start gap-2.5 p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900">
                         <DollarSign className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
                         <div>
-                          <span className="font-bold block">First Visit: Consultation Fee ($10.00)</span>
+                          <span className="font-bold block">
+                            {selectedVisitTypeLabel}: Consultation Fee (${parsedVisitFee.toFixed(2)})
+                          </span>
                           <span className="text-[11px] text-amber-700 block">
-                            A consultation invoice will be generated. Patient will be in <strong>Waiting for Payment</strong>.
+                            A consultation invoice of <strong>${parsedVisitFee.toFixed(2)}</strong> will be generated. Patient will be in <strong>Waiting for Payment</strong>.
                           </span>
                         </div>
                       </div>
@@ -1370,7 +1424,7 @@ const PatientList = () => {
                       <div className="flex items-start gap-2.5 p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-900">
                         <UserCheck className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
                         <div>
-                          <span className="font-bold block">No Consultation Fee</span>
+                          <span className="font-bold block">No Consultation Fee ($0.00)</span>
                           <span className="text-[11px] text-emerald-700 block">
                             Patient queued directly to doctor in <strong>Waiting for Doctor</strong>.
                           </span>
@@ -1429,8 +1483,8 @@ const PatientList = () => {
                       >
                         {submitting
                           ? 'Processing...'
-                          : isFirstVisit
-                          ? 'Create Visit & Charge Fee ($10)'
+                          : hasVisitFee
+                          ? `Create Visit & Charge Fee ($${parsedVisitFee.toFixed(2)})`
                           : 'Queue for Doctor Consultation'}
                       </button>
                     </div>

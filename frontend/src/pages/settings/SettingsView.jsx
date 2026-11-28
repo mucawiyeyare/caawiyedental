@@ -187,7 +187,8 @@ const SettingsView = () => {
         dashboard_theme: 'monochrome',
         banner_text_color: '#ffffff',
         button_text_color: '#ffffff',
-        sidebar_bg: '#0f172a'
+        sidebar_bg: '#0f172a',
+        consultation_fee: Number(settings.consultation_fee)
       });
 
       setSavedSuccess(true);

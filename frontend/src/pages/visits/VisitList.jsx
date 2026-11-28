@@ -69,16 +69,23 @@ const VisitList = () => {
   const [selectedVisit, setSelectedVisit] = useState(null);
   const [visitDetails, setVisitDetails] = useState(null);
 
-  // New Visit Modal State (Select Doctor Only - No Consultation Fee)
+  const defaultConsultFee = tenant?.consultation_fee !== undefined && tenant?.consultation_fee !== null
+    ? Number(tenant.consultation_fee)
+    : 3;
+
+  // New Visit Modal State (with editable consultation fee)
   const [isNewVisitModalOpen, setIsNewVisitModalOpen] = useState(false);
   const [patientsList, setPatientsList] = useState([]);
   const [doctorsList, setDoctorsList] = useState([]);
   const [newVisitForm, setNewVisitForm] = useState({
     patient_id: '',
     doctor_id: '',
+    visit_type: 'follow-up',
+    consultation_fee: '',
     reason: 'General Dental Consultation',
     complaint: ''
   });
+  const [newVisitFeeTouched, setNewVisitFeeTouched] = useState(false);
 
   // Modals
   const [isConsultationModalOpen, setIsConsultationModalOpen] = useState(false);
@@ -178,13 +185,13 @@ const VisitList = () => {
   
   const vTreatmentCost = vTreatmentItems.length > 0
     ? vTreatmentItems.reduce((acc, item) => acc + (Number(item.total_price) || 0), 0)
-    : Number(selectedVisitInvoice?.subtotal || (paymentForm.payment_category === 'Consultation Fee' ? selectedVisit?.consultation_fee || 3 : 0));
+    : Number(selectedVisitInvoice?.subtotal || (paymentForm.payment_category === 'Consultation Fee' ? (selectedVisit?.consultation_fee ?? 0) : 0));
 
   const vAdditionalCosts = vAdditionalItems.length > 0
     ? vAdditionalItems.reduce((acc, item) => acc + (Number(item.total_price) || 0), 0)
     : Math.max(0, Number(selectedVisitInvoice?.subtotal || 0) - vTreatmentCost);
 
-  const vTotalPatientCost = Number(selectedVisitInvoice?.subtotal || (vTreatmentCost + vAdditionalCosts) || (paymentForm.payment_category === 'Consultation Fee' ? selectedVisit?.consultation_fee || 3 : 0));
+  const vTotalPatientCost = Number(selectedVisitInvoice?.subtotal || (vTreatmentCost + vAdditionalCosts) || (paymentForm.payment_category === 'Consultation Fee' ? (selectedVisit?.consultation_fee ?? 0) : 0));
   const vPreviouslyPaid = Number(selectedVisitInvoice?.paid_amount || 0);
   const vApprovedDiscount = Number(selectedVisitInvoice?.discount || 0);
   
@@ -226,9 +233,11 @@ const VisitList = () => {
         patient_id: '',
         doctor_id: '',
         visit_type: 'follow-up',
+        consultation_fee: '',
         reason: 'General Dental Consultation',
         complaint: ''
       });
+      setNewVisitFeeTouched(false);
       setErrorMsg('');
       setIsNewVisitModalOpen(true);
     } catch (err) {
@@ -246,10 +255,18 @@ const VisitList = () => {
       setErrorMsg('Please select an assigned doctor');
       return;
     }
+    const parsedFee = newVisitForm.consultation_fee === '' ? 0 : Number(newVisitForm.consultation_fee);
+    if (Number.isNaN(parsedFee) || parsedFee < 0) {
+      setErrorMsg('Consultation fee must be a valid non-negative amount');
+      return;
+    }
     setSubmitting(true);
     setErrorMsg('');
     try {
-      await createVisitApi(newVisitForm);
+      await createVisitApi({
+        ...newVisitForm,
+        consultation_fee: parsedFee
+      });
       setIsNewVisitModalOpen(false);
       fetchVisits();
     } catch (err) {
@@ -373,7 +390,17 @@ const VisitList = () => {
   // 5. Open Treatment Form
   const handleOpenTreatment = async (visit) => {
     await openVisitDetails(visit);
-    const defaultSrv = services[0];
+    let latestServices = services;
+    try {
+      const srvRes = await getServicesApi();
+      if (Array.isArray(srvRes.data?.data)) {
+        latestServices = srvRes.data.data;
+        setServices(latestServices);
+      }
+    } catch {
+      // keep existing cached services if refresh fails
+    }
+    const defaultSrv = latestServices[0];
     // Reset multi-service form
     setTreatmentTeeth('');
     setTreatmentCommonNotes('');
@@ -382,7 +409,7 @@ const VisitList = () => {
       service_id: defaultSrv?._id || '',
       tooth_number: '',
       treatment_notes: '',
-      price: defaultSrv?.price || 0,
+      price: defaultSrv?.price ?? 0,
       discount: 0
     }]);
     setTreatmentFollowupDate('');
@@ -1396,14 +1423,16 @@ const VisitList = () => {
                             const chosen = services.find(s => s._id === e.target.value);
                             updateSvc({
                               service_id: e.target.value,
-                              price: chosen?.price || svc.price
+                              price: chosen ? Number(chosen.price ?? 0) : 0
                             });
                           }}
                           className="w-full p-3 bg-white border border-slate-200 rounded-xl text-sm font-semibold text-slate-800 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition cursor-pointer"
                         >
                           <option value="">-- Select Dental Procedure --</option>
                           {services.map((s) => (
-                            <option key={s._id} value={s._id}>{s.service_name}</option>
+                            <option key={s._id} value={s._id}>
+                              {s.service_name} (${Number(s.price || 0).toFixed(2)})
+                            </option>
                           ))}
                         </select>
                       </div>
@@ -1875,15 +1904,25 @@ const VisitList = () => {
             <label className="block font-bold text-slate-700 mb-1">Visit Type *</label>
             <div className="grid grid-cols-2 gap-2">
               {[
-                { value: 'first', label: 'First Visit', desc: 'Consultation fee applied' },
-                { value: 'follow-up', label: 'Follow-up Visit', desc: 'No consultation fee' },
-                { value: 'emergency', label: 'Emergency Visit', desc: 'No consultation fee' },
-                { value: 'review', label: 'Review Visit', desc: 'No consultation fee' }
+                { value: 'first', label: 'First Visit', desc: 'Editable consultation fee' },
+                { value: 'follow-up', label: 'Follow-up Visit', desc: 'Optional consultation fee' },
+                { value: 'emergency', label: 'Emergency Visit', desc: 'Optional consultation fee' },
+                { value: 'review', label: 'Review Visit', desc: 'Optional consultation fee' }
               ].map((vt) => (
                 <button
                   key={vt.value}
                   type="button"
-                  onClick={() => setNewVisitForm({ ...newVisitForm, visit_type: vt.value })}
+                  onClick={() =>
+                    setNewVisitForm((prev) => ({
+                      ...prev,
+                      visit_type: vt.value,
+                      consultation_fee: newVisitFeeTouched
+                        ? prev.consultation_fee
+                        : vt.value === 'first'
+                        ? String(defaultConsultFee)
+                        : ''
+                    }))
+                  }
                   className={`text-left p-2.5 rounded-xl border text-xs transition cursor-pointer ${
                     newVisitForm.visit_type === vt.value
                       ? 'border-blue-500 bg-blue-50/80 ring-2 ring-blue-200 shadow-xs'
@@ -1899,15 +1938,39 @@ const VisitList = () => {
             </div>
           </div>
 
-          {newVisitForm.visit_type === 'first' ? (
+          <div>
+            <label className="flex items-center justify-between font-bold text-slate-700 mb-1">
+              <span>Consultation Fee ($)</span>
+              <span className="text-[10px] font-normal text-slate-400">Editable · Enter 0 or leave blank for free</span>
+            </label>
+            <div className="relative">
+              <DollarSign className="w-4 h-4 text-emerald-600 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                value={newVisitForm.consultation_fee}
+                onChange={(e) => {
+                  setNewVisitFeeTouched(true);
+                  setNewVisitForm((prev) => ({ ...prev, consultation_fee: e.target.value }));
+                }}
+                placeholder="0.00"
+                className="w-full pl-9 pr-3 py-2.5 bg-white border border-slate-200 rounded-xl font-mono font-bold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+              />
+            </div>
+          </div>
+
+          {(Number(newVisitForm.consultation_fee) || 0) > 0 ? (
             <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-amber-900 text-[11px] flex items-center gap-2">
-              <span className="text-base">💰</span>
-              <span><strong>First Visit:</strong> Consultation fee will be charged. Patient queued to <strong>Waiting for Payment</strong>.</span>
+              <DollarSign className="w-4 h-4 text-amber-700 shrink-0" />
+              <span>
+                <strong>Consultation Fee (${(Number(newVisitForm.consultation_fee) || 0).toFixed(2)}):</strong> A consultation invoice will be generated. Patient queued to <strong>Waiting for Payment</strong>.
+              </span>
             </div>
           ) : (
             <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-900 text-[11px] flex items-center gap-2">
               <Stethoscope className="w-4 h-4 text-emerald-600 shrink-0" />
-              <span><strong>No Consultation Fee:</strong> Patient queued directly to selected Doctor (<strong>Waiting for Doctor</strong>).</span>
+              <span><strong>No Consultation Fee ($0.00):</strong> Patient queued directly to selected Doctor (<strong>Waiting for Doctor</strong>).</span>
             </div>
           )}
 
@@ -1963,7 +2026,11 @@ const VisitList = () => {
               disabled={submitting}
               className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-md cursor-pointer"
             >
-              {submitting ? 'Queuing Patient...' : 'Queue for Doctor Consultation'}
+              {submitting
+                ? 'Queuing Patient...'
+                : (Number(newVisitForm.consultation_fee) || 0) > 0
+                ? `Create Visit & Charge Fee ($${(Number(newVisitForm.consultation_fee) || 0).toFixed(2)})`
+                : 'Queue for Doctor Consultation'}
             </button>
           </div>
         </form>

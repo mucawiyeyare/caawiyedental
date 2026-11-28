@@ -9,7 +9,13 @@ export const getInventory = async (req, res, next) => {
     let filter = { tenant_id: req.tenantId };
 
     if (category) filter.category = category;
-    if (status) filter.status = status;
+    if (status === 'In Stock') {
+      filter.quantity_available = { $gt: 0 };
+    } else if (status === 'Out of Stock') {
+      filter.quantity_available = 0;
+    } else if (status) {
+      filter.status = status;
+    }
     if (search) {
       filter.$or = [
         { name: { $regex: search, $options: 'i' } },
@@ -24,8 +30,9 @@ export const getInventory = async (req, res, next) => {
     // Calculate aggregated inventory statistics
     const totalItems = items.length;
     const totalValue = items.reduce((acc, item) => acc + (item.total_purchase_cost || 0), 0);
-    const lowStockCount = items.filter(i => i.status === 'Low Stock' || i.status === 'Out of Stock').length;
-    const expiredCount = items.filter(i => i.status === 'Expired').length;
+    const totalUnitsAvailable = items.reduce((acc, item) => acc + (item.quantity_available || 0), 0);
+    const inStockCount = items.filter(i => (i.quantity_available || 0) > 0).length;
+    const outOfStockCount = items.filter(i => (i.quantity_available || 0) <= 0).length;
 
     res.json({
       success: true,
@@ -33,8 +40,9 @@ export const getInventory = async (req, res, next) => {
       metrics: {
         totalItems,
         totalValue,
-        lowStockCount,
-        expiredCount
+        totalUnitsAvailable,
+        inStockCount,
+        outOfStockCount
       },
       data: items
     });
@@ -57,26 +65,94 @@ export const getInventoryById = async (req, res, next) => {
 
 export const createInventoryItem = async (req, res, next) => {
   try {
-    const itemCode = req.body.item_code || await generateInventoryCode(req.tenantId);
+    // Support BOTH batch multi-item payloads ({ items: [...], supplier, purchase_date })
+    // and legacy single-item payloads ({ name, category, quantity_purchased, unit_price, supplier, purchase_date })
+    const isBatch = Array.isArray(req.body.items) && req.body.items.length > 0;
+    const rawEntries = isBatch ? req.body.items : [req.body];
 
-    const item = new DentalInventory({
-      tenant_id: req.tenantId,
-      item_code: itemCode,
-      ...req.body
+    const sharedSupplier = typeof req.body.supplier === 'string' ? req.body.supplier.trim() : '';
+    const sharedPurchaseDate = req.body.purchase_date || new Date();
+
+    const validatedEntries = [];
+    for (let i = 0; i < rawEntries.length; i++) {
+      const entry = rawEntries[i] || {};
+      const rowLabel = isBatch ? `Material #${i + 1}` : 'Material';
+
+      const name = typeof entry.name === 'string' ? entry.name.trim() : '';
+      if (!name) {
+        return res.status(400).json({ success: false, message: `${rowLabel}: Device/Material name is required` });
+      }
+
+      const supplier = (typeof entry.supplier === 'string' && entry.supplier.trim()) || sharedSupplier;
+      if (!supplier) {
+        return res.status(400).json({ success: false, message: `${rowLabel}: Supplier name is required` });
+      }
+
+      const quantityPurchased = Number(entry.quantity_purchased);
+      if (Number.isNaN(quantityPurchased) || quantityPurchased < 1) {
+        return res.status(400).json({ success: false, message: `${rowLabel}: Quantity must be at least 1` });
+      }
+
+      const unitPrice = entry.unit_price === '' || entry.unit_price === undefined ? 0 : Number(entry.unit_price);
+      if (Number.isNaN(unitPrice) || unitPrice < 0) {
+        return res.status(400).json({ success: false, message: `${rowLabel}: Unit price must be a valid non-negative number` });
+      }
+
+      const category = typeof entry.category === 'string' ? entry.category.trim() : '';
+      const purchaseDate = entry.purchase_date || sharedPurchaseDate;
+
+      validatedEntries.push({
+        item_code: entry.item_code || null,
+        name,
+        category,
+        quantity_purchased: quantityPurchased,
+        unit_price: unitPrice,
+        supplier,
+        purchase_date: purchaseDate
+      });
+    }
+
+    const createdItems = [];
+    for (const entry of validatedEntries) {
+      const itemCode = entry.item_code || await generateInventoryCode(req.tenantId);
+
+      const item = new DentalInventory({
+        tenant_id: req.tenantId,
+        item_code: itemCode,
+        name: entry.name,
+        category: entry.category,
+        quantity_purchased: entry.quantity_purchased,
+        unit_price: entry.unit_price,
+        supplier: entry.supplier,
+        purchase_date: entry.purchase_date
+      });
+
+      await item.save();
+      createdItems.push(item);
+
+      await logAudit({
+        user: req.user,
+        tenant_id: req.tenantId,
+        action: 'CREATE_INVENTORY_ITEM',
+        entity: 'DentalInventory',
+        entity_id: item._id,
+        details: {
+          name: item.name,
+          quantity: item.quantity_purchased,
+          unit_price: item.unit_price,
+          supplier: item.supplier
+        }
+      });
+    }
+
+    res.status(201).json({
+      success: true,
+      count: createdItems.length,
+      message: isBatch
+        ? `${createdItems.length} material(s) added to inventory`
+        : 'Inventory item added successfully',
+      data: isBatch ? createdItems : createdItems[0]
     });
-
-    await item.save();
-
-    await logAudit({
-      user: req.user,
-      tenant_id: req.tenantId,
-      action: 'CREATE_INVENTORY_ITEM',
-      entity: 'DentalInventory',
-      entity_id: item._id,
-      details: { name: item.name, quantity: item.quantity_purchased, supplier: item.supplier }
-    });
-
-    res.status(201).json({ success: true, data: item });
   } catch (error) {
     next(error);
   }
@@ -132,15 +208,8 @@ export const recordItemUsage = async (req, res, next) => {
     const newQuantityUsed = (item.quantity_used || 0) + additionalUsed;
     const newQuantityAvailable = Math.max(0, (item.quantity_purchased || 0) - newQuantityUsed);
 
-    // Determine status
-    let newStatus = 'In Stock';
-    if (item.expiry_date && new Date(item.expiry_date) < new Date()) {
-      newStatus = 'Expired';
-    } else if (newQuantityAvailable === 0) {
-      newStatus = 'Out of Stock';
-    } else if (newQuantityAvailable <= (item.reorder_level || 5)) {
-      newStatus = 'Low Stock';
-    }
+    // Determine status (In Stock vs Out of Stock)
+    const newStatus = newQuantityAvailable > 0 ? 'In Stock' : 'Out of Stock';
 
     const updatedNotes = notes && notes.trim()
       ? (item.notes ? `${item.notes}\n[Used ${additionalUsed} units on ${new Date().toLocaleDateString()}]: ${notes.trim()}` : `[Used ${additionalUsed} units on ${new Date().toLocaleDateString()}]: ${notes.trim()}`)

@@ -47,6 +47,7 @@ const buildUserResponse = async (user) => {
         phone: tenant.phone || setting?.phone || '',
         email: tenant.email || setting?.email || '',
         website: tenant.website || setting?.website || '',
+        consultation_fee: setting?.consultation_fee ?? tenant.consultation_fee ?? 3,
         tooth_numbering_system: tenant.tooth_numbering_system || setting?.tooth_numbering_system || 'FDI (Two-digit notation)',
         status: tenant.status
       };
