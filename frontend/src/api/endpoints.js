@@ -56,6 +56,15 @@ export const getLabResultsApi = (params) => api.get('/lab-results', { params });
 export const createLabResultApi = (data) => api.post('/lab-results', data);
 export const reviewLabResultApi = (id) => api.patch(`/lab-results/${id}/review`);
 
+// Dental Lab (Prosthetic Cases, Tooth Cross & Statements)
+export const getDentalLabApi = (params) => api.get('/dental-lab', { params });
+export const updateDentalLabProfileApi = (data) => api.put('/dental-lab/profile', data);
+export const createDentalLabOrderApi = (data) => api.post('/dental-lab/orders', data);
+export const updateDentalLabOrderApi = (id, data) => api.put(`/dental-lab/orders/${id}`, data);
+export const deleteDentalLabOrderApi = (id) => api.delete(`/dental-lab/orders/${id}`);
+export const createDentalLabPaymentApi = (data) => api.post('/dental-lab/payments', data);
+export const deleteDentalLabPaymentApi = (id) => api.delete(`/dental-lab/payments/${id}`);
+
 // Invoices & Payments
 export const getInvoicesApi = (params) => api.get('/invoices', { params });
 export const getInvoiceByIdApi = (id) => api.get(`/invoices/${id}`);
@@ -152,6 +161,10 @@ export const changeTenantStatusApi = (id, status) => api.patch(`/super-admin/ten
 export const deleteTenantApi = (id) => api.delete(`/super-admin/tenants/${id}`);
 export const getTenantFeaturesApi = (tenantId) => api.get(`/super-admin/features/${tenantId}`);
 export const updateTenantFeaturesApi = (tenantId, features) => api.put(`/super-admin/features/${tenantId}`, { features });
+export const getTenantAdminsApi = (tenantId) => api.get(`/super-admin/tenants/${tenantId}/admins`);
+export const createTenantAdminApi = (tenantId, data) => api.post(`/super-admin/tenants/${tenantId}/admins`, data);
+export const updateTenantAdminApi = (tenantId, userId, data) => api.put(`/super-admin/tenants/${tenantId}/admins/${userId}`, data);
+export const deleteTenantAdminApi = (tenantId, userId) => api.delete(`/super-admin/tenants/${tenantId}/admins/${userId}`);
 export const getPlatformStatsApi = () => api.get('/super-admin/stats');
 export const getPlatformAuditLogsApi = (params) => api.get('/super-admin/audit-logs', { params });
 

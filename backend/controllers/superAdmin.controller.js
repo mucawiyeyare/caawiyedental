@@ -21,6 +21,9 @@ import Prescription from '../models/Prescription.js';
 import LabRequest from '../models/LabRequest.js';
 import LabResult from '../models/LabResult.js';
 import LabTest from '../models/LabTest.js';
+import DentalLabOrder from '../models/DentalLabOrder.js';
+import DentalLabPayment from '../models/DentalLabPayment.js';
+import DentalLabProfile from '../models/DentalLabProfile.js';
 import { DEFAULT_DENTAL_SERVICES } from '../constants/dentalServices.js';
 import bcrypt from 'bcryptjs';
 import { v4 as uuidv4 } from 'uuid';
@@ -35,17 +38,22 @@ export const getTenants = async (req, res, next) => {
   try {
     const tenants = await Tenant.find().populate('owner_id', 'full_name username email').sort({ createdAt: -1 });
 
-    // Attach user counts
+    // Attach user counts & clinic admin accounts
     const enriched = await Promise.all(tenants.map(async (t) => {
-      const [userCount, patientCount] = await Promise.all([
+      const [userCount, patientCount, adminUsers] = await Promise.all([
         User.countDocuments({ tenant_id: t._id }),
-        Patient.countDocuments({ tenant_id: t._id })
+        Patient.countDocuments({ tenant_id: t._id }),
+        User.find({ tenant_id: t._id, role: 'Admin' })
+          .select('username full_name email status createdAt')
+          .sort({ createdAt: 1 })
+          .lean()
       ]);
       const features = await TenantFeature.find({ tenant_id: t._id });
       const enabledModules = features.filter(f => f.enabled).map(f => f.module_key);
       return {
         ...t.toObject(),
         stats: { userCount, patientCount },
+        adminUsers,
         enabledModules
       };
     }));
@@ -94,6 +102,24 @@ export const createTenant = async (req, res, next) => {
     const existingSlug = await Tenant.findOne({ slug: slug.toLowerCase() });
     if (existingSlug) {
       return res.status(409).json({ success: false, message: 'A clinic with this slug already exists.' });
+    }
+
+    // Validate initial admin user BEFORE creating tenant to avoid orphaned clinics
+    const cleanAdminUsername = admin_username ? admin_username.toLowerCase().trim() : '';
+    if (cleanAdminUsername || admin_password) {
+      if (!cleanAdminUsername || !admin_password) {
+        return res.status(400).json({ success: false, message: 'Both admin username and password are required.' });
+      }
+      if (/\s/.test(cleanAdminUsername)) {
+        return res.status(400).json({ success: false, message: 'Admin username cannot contain spaces.' });
+      }
+      if (admin_password.length < 6) {
+        return res.status(400).json({ success: false, message: 'Admin password must be at least 6 characters.' });
+      }
+      const existingUser = await User.findOne({ username: cleanAdminUsername });
+      if (existingUser) {
+        return res.status(409).json({ success: false, message: `Username "${cleanAdminUsername}" is already taken.` });
+      }
     }
 
     // Create tenant
@@ -162,22 +188,15 @@ export const createTenant = async (req, res, next) => {
 
     // Optionally create admin user for tenant
     let adminUser = null;
-    if (admin_username && admin_password) {
-      if (admin_password.length < 6) {
-        return res.status(400).json({ success: false, message: 'Admin password must be at least 6 characters.' });
-      }
-      const existingUser = await User.findOne({ username: admin_username.toLowerCase() });
-      if (existingUser) {
-        return res.status(409).json({ success: false, message: 'Username already taken.' });
-      }
+    if (cleanAdminUsername && admin_password) {
       const salt = await bcrypt.genSalt(10);
       const password_hash = await bcrypt.hash(admin_password, salt);
       adminUser = await User.create({
         tenant_id: tenant._id,
-        username: admin_username.toLowerCase().trim(),
+        username: cleanAdminUsername,
         password_hash,
-        full_name: admin_full_name || admin_username,
-        email: admin_email || '',
+        full_name: (admin_full_name && admin_full_name.trim()) || cleanAdminUsername,
+        email: admin_email ? admin_email.toLowerCase().trim() : '',
         role: 'Admin',
         status: 'Active'
       });
@@ -453,6 +472,9 @@ export const deleteTenant = async (req, res, next) => {
       LabRequest.deleteMany({ tenant_id: tenantId }),
       LabResult.deleteMany({ tenant_id: tenantId }),
       LabTest.deleteMany({ tenant_id: tenantId }),
+      DentalLabOrder.deleteMany({ tenant_id: tenantId }),
+      DentalLabPayment.deleteMany({ tenant_id: tenantId }),
+      DentalLabProfile.deleteMany({ tenant_id: tenantId }),
       AuditLog.deleteMany({ tenant_id: tenantId })
     ]);
 
@@ -473,6 +495,227 @@ export const deleteTenant = async (req, res, next) => {
       success: true,
       message: `Clinic "${clinicName}" and all its records have been permanently deleted.`
     });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * GET /api/super-admin/tenants/:tenantId/admins
+ * List all accounts (Admins first) belonging to a specific dental clinic
+ */
+export const getTenantAdmins = async (req, res, next) => {
+  try {
+    const tenant = await Tenant.findById(req.params.tenantId).select('name slug owner_id');
+    if (!tenant) {
+      return res.status(404).json({ success: false, message: 'Clinic not found.' });
+    }
+
+    const users = await User.find({ tenant_id: tenant._id })
+      .select('-password_hash')
+      .sort({ createdAt: 1 })
+      .lean();
+
+    // Sort Admin accounts first
+    users.sort((a, b) => {
+      if (a.role === 'Admin' && b.role !== 'Admin') return -1;
+      if (a.role !== 'Admin' && b.role === 'Admin') return 1;
+      return 0;
+    });
+
+    res.json({ success: true, data: users, tenant });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * POST /api/super-admin/tenants/:tenantId/admins
+ * Create a new Admin (or staff) account for a specific dental clinic
+ */
+export const createTenantAdmin = async (req, res, next) => {
+  try {
+    const tenant = await Tenant.findById(req.params.tenantId);
+    if (!tenant) {
+      return res.status(404).json({ success: false, message: 'Clinic not found.' });
+    }
+
+    const { username, password, full_name, email, role = 'Admin', status = 'Active' } = req.body;
+    const cleanUsername = typeof username === 'string' ? username.toLowerCase().trim() : '';
+
+    if (!cleanUsername || !password) {
+      return res.status(400).json({ success: false, message: 'Username and password are required.' });
+    }
+    if (/\s/.test(cleanUsername)) {
+      return res.status(400).json({ success: false, message: 'Username cannot contain spaces.' });
+    }
+    if (String(password).length < 6) {
+      return res.status(400).json({ success: false, message: 'Password must be at least 6 characters.' });
+    }
+
+    const allowedRoles = ['Admin', 'Doctor', 'Receptionist/Cashier'];
+    const targetRole = allowedRoles.includes(role) ? role : 'Admin';
+
+    const existing = await User.findOne({ username: cleanUsername });
+    if (existing) {
+      return res.status(409).json({ success: false, message: `Username "@${cleanUsername}" is already taken.` });
+    }
+
+    const salt = await bcrypt.genSalt(10);
+    const password_hash = await bcrypt.hash(String(password), salt);
+
+    const user = await User.create({
+      tenant_id: tenant._id,
+      username: cleanUsername,
+      password_hash,
+      full_name: (full_name && full_name.trim()) || cleanUsername,
+      email: email ? email.toLowerCase().trim() : '',
+      role: targetRole,
+      status: status === 'Inactive' ? 'Inactive' : 'Active'
+    });
+
+    if (targetRole === 'Admin' && !tenant.owner_id) {
+      tenant.owner_id = user._id;
+      tenant.owner_name = user.full_name;
+      await tenant.save();
+    }
+
+    await logAudit({
+      user: req.user,
+      tenant_id: null,
+      action: 'CREATE_TENANT_ADMIN',
+      entity: 'User',
+      entity_id: user._id,
+      details: { clinic: tenant.name, username: user.username, role: user.role },
+      ip_address: req.ip
+    });
+
+    const created = await User.findById(user._id).select('-password_hash');
+    res.status(201).json({
+      success: true,
+      message: `Account "@${created.username}" created for ${tenant.name}.`,
+      data: created
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * PUT /api/super-admin/tenants/:tenantId/admins/:userId
+ * Update a clinic user's username, password, full name, email, role, or status
+ */
+export const updateTenantAdmin = async (req, res, next) => {
+  try {
+    const { tenantId, userId } = req.params;
+    const tenant = await Tenant.findById(tenantId);
+    if (!tenant) {
+      return res.status(404).json({ success: false, message: 'Clinic not found.' });
+    }
+
+    const user = await User.findOne({ _id: userId, tenant_id: tenant._id });
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User account not found in this clinic.' });
+    }
+
+    const { username, password, full_name, email, role, status } = req.body;
+    const changes = {};
+
+    if (username !== undefined) {
+      const cleanUsername = String(username).toLowerCase().trim();
+      if (!cleanUsername) {
+        return res.status(400).json({ success: false, message: 'Username cannot be empty.' });
+      }
+      if (/\s/.test(cleanUsername)) {
+        return res.status(400).json({ success: false, message: 'Username cannot contain spaces.' });
+      }
+      if (cleanUsername !== user.username) {
+        const conflict = await User.findOne({ username: cleanUsername, _id: { $ne: user._id } });
+        if (conflict) {
+          return res.status(409).json({ success: false, message: `Username "@${cleanUsername}" is already taken.` });
+        }
+        changes.username = { from: user.username, to: cleanUsername };
+        user.username = cleanUsername;
+      }
+    }
+
+    if (password !== undefined && String(password).trim() !== '') {
+      const trimmedPassword = String(password).trim();
+      if (trimmedPassword.length < 6) {
+        return res.status(400).json({ success: false, message: 'New password must be at least 6 characters.' });
+      }
+      const salt = await bcrypt.genSalt(10);
+      user.password_hash = await bcrypt.hash(trimmedPassword, salt);
+      changes.password_changed = true;
+    }
+
+    if (full_name !== undefined) user.full_name = String(full_name).trim();
+    if (email !== undefined) user.email = String(email).toLowerCase().trim();
+    if (role && ['Admin', 'Doctor', 'Receptionist/Cashier'].includes(role)) {
+      user.role = role;
+    }
+    if (status && ['Active', 'Inactive'].includes(status)) {
+      user.status = status;
+    }
+
+    await user.save();
+
+    if (tenant.owner_id && tenant.owner_id.toString() === user._id.toString()) {
+      tenant.owner_name = user.full_name || user.username;
+      await tenant.save();
+    }
+
+    await logAudit({
+      user: req.user,
+      tenant_id: null,
+      action: 'UPDATE_TENANT_ADMIN',
+      entity: 'User',
+      entity_id: user._id,
+      details: { clinic: tenant.name, username: user.username, role: user.role, status: user.status, ...changes },
+      ip_address: req.ip
+    });
+
+    const updated = await User.findById(user._id).select('-password_hash');
+    res.json({
+      success: true,
+      message: `Credentials updated for "@${updated.username}".`,
+      data: updated
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * DELETE /api/super-admin/tenants/:tenantId/admins/:userId
+ * Delete a user belonging to a clinic
+ */
+export const deleteTenantAdmin = async (req, res, next) => {
+  try {
+    const { tenantId, userId } = req.params;
+    const user = await User.findOne({ _id: userId, tenant_id: tenantId });
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User account not found in this clinic.' });
+    }
+
+    if (req.user?._id && user._id.toString() === req.user._id.toString()) {
+      return res.status(400).json({ success: false, message: 'You cannot delete your own account.' });
+    }
+
+    const deletedUsername = user.username;
+    await User.findByIdAndDelete(user._id);
+
+    await logAudit({
+      user: req.user,
+      tenant_id: null,
+      action: 'DELETE_TENANT_ADMIN',
+      entity: 'User',
+      entity_id: user._id,
+      details: { tenantId, username: deletedUsername, role: user.role },
+      ip_address: req.ip
+    });
+
+    res.json({ success: true, message: `User "@${deletedUsername}" deleted successfully.` });
   } catch (error) {
     next(error);
   }

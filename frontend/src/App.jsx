@@ -17,6 +17,7 @@ import TreatmentList from './pages/treatment/TreatmentList.jsx';
 import ServiceList from './pages/services/ServiceList.jsx';
 import DentalInventory from './pages/inventory/DentalInventory.jsx';
 import LabManager from './pages/lab/LabManager.jsx';
+import DentalLabManager from './pages/dentallab/DentalLabManager.jsx';
 import PharmacyManager from './pages/pharmacy/PharmacyManager.jsx';
 import BillingManager from './pages/billing/BillingManager.jsx';
 import DailyIncome from './pages/billing/DailyIncome.jsx';
@@ -24,7 +25,6 @@ import ExpenseManager from './pages/expenses/ExpenseManager.jsx';
 import PaymentList from './pages/payments/PaymentList.jsx';
 import AppointmentList from './pages/appointments/AppointmentList.jsx';
 import FollowupList from './pages/followups/FollowupList.jsx';
-import EmployeeList from './pages/employees/EmployeeList.jsx';
 import UserList from './pages/users/UserList.jsx';
 import ReportsManager from './pages/reports/ReportsManager.jsx';
 import AuditLogList from './pages/auditlog/AuditLogList.jsx';
@@ -96,6 +96,11 @@ function App() {
             <Route path="/lab/results" element={<LabManager />} />
           </Route>
 
+          {/* Dental Lab — Prosthetics & Statement Ledger (Feature Guard: dental_lab) */}
+          <Route element={<ProtectedRoute requiredFeature="dental_lab" />}>
+            <Route path="/dental-lab" element={<DentalLabManager />} />
+          </Route>
+
           {/* Pharmacy & Prescriptions (Feature Guard: pharmacy) */}
           <Route element={<ProtectedRoute requiredFeature="pharmacy" />}>
             <Route path="/pharmacy" element={<PharmacyManager />} />
@@ -119,9 +124,8 @@ function App() {
             <Route path="/followups" element={<FollowupList />} />
           </Route>
 
-          {/* Staff Directory & Users */}
+          {/* Users, Audit Logs & Settings */}
           <Route element={<ProtectedRoute allowedRoles={['Admin']} />}>
-            <Route path="/employees" element={<EmployeeList />} />
             <Route path="/users" element={<UserList />} />
             <Route path="/audit-logs" element={<AuditLogList />} />
             <Route path="/settings" element={<SettingsView />} />

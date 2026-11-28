@@ -2,7 +2,7 @@ import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import User from '../models/User.js';
 import Tenant from '../models/Tenant.js';
-import TenantFeature from '../models/TenantFeature.js';
+import TenantFeature, { ALL_MODULE_KEYS } from '../models/TenantFeature.js';
 import Setting from '../models/Setting.js';
 import { logAudit } from '../middleware/audit.js';
 
@@ -20,10 +20,11 @@ const buildUserResponse = async (user) => {
     const tenant = await Tenant.findById(user.tenant_id._id || user.tenant_id);
     if (tenant) {
       const [features, setting] = await Promise.all([
-        TenantFeature.find({ tenant_id: tenant._id, enabled: true }),
+        TenantFeature.find({ tenant_id: tenant._id }),
         Setting.findOne({ tenant_id: tenant._id }).lean().catch(() => null)
       ]);
-      enabledModules = features.map(f => f.module_key);
+      const featureMap = new Map(features.map(f => [f.module_key, f.enabled]));
+      enabledModules = ALL_MODULE_KEYS.filter(key => (featureMap.has(key) ? featureMap.get(key) : true));
       tenantData = {
         _id: tenant._id,
         name: tenant.name || setting?.clinic_name || 'Dental Clinic',

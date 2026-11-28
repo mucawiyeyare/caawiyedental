@@ -30,6 +30,7 @@ import inventoryRoutes from './routes/inventory.routes.js';
 import medicineRoutes from './routes/medicine.routes.js';
 import prescriptionRoutes from './routes/prescription.routes.js';
 import expenseRoutes from './routes/expense.routes.js';
+import dentalLabRoutes from './routes/dentalLab.routes.js';
 // SODMAS Super Admin Routes
 import superAdminRoutes from './routes/superAdmin.routes.js';
 
@@ -91,6 +92,7 @@ app.use('/api/inventory', inventoryRoutes);
 app.use('/api/medicines', medicineRoutes);
 app.use('/api/prescriptions', prescriptionRoutes);
 app.use('/api/expenses', expenseRoutes);
+app.use('/api/dental-lab', dentalLabRoutes);
 // SODMAS Super Admin API
 app.use('/api/super-admin', superAdminRoutes);
 

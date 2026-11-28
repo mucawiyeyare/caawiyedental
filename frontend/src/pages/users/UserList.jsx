@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext.jsx';
-import { getUsersApi, getEmployeesApi, createUserApi, updateUserApi, deleteUserApi } from '../../api/endpoints.js';
+import { getUsersApi, getEmployeesApi, getTenantsApi, createUserApi, updateUserApi, deleteUserApi } from '../../api/endpoints.js';
 import StatusBadge from '../../components/ui/StatusBadge.jsx';
 import Modal from '../../components/ui/Modal.jsx';
 import SearchableSelect from '../../components/ui/SearchableSelect.jsx';
@@ -8,8 +8,6 @@ import {
   ShieldCheck,
   Plus,
   Search,
-  Key,
-  UserCheck,
   Edit2,
   Trash2,
   AlertCircle,
@@ -17,32 +15,36 @@ import {
   Receipt,
   Shield,
   Contact,
-  Lock,
-  Mail,
-  User,
   CheckCircle,
-  ArrowUpDown
+  ArrowUpDown,
+  Building2,
+  Eye,
+  EyeOff
 } from 'lucide-react';
 
 const UserList = () => {
-  const { user: currentUser } = useAuth();
+  const { user: currentUser, isSuperAdmin } = useAuth();
 
   const [users, setUsers] = useState([]);
   const [employees, setEmployees] = useState([]);
+  const [tenants, setTenants] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('');
+  const [tenantFilter, setTenantFilter] = useState('');
 
   // Modals
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [userToDelete, setUserToDelete] = useState(null);
   const [editingUser, setEditingUser] = useState(null);
+  const [showPassword, setShowPassword] = useState(false);
   const [formData, setFormData] = useState({
     username: '',
     password: '',
     role: 'Doctor',
     employee_id: '',
+    tenant_id: '',
     full_name: '',
     email: '',
     status: 'Active'
@@ -50,11 +52,6 @@ const UserList = () => {
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [successToast, setSuccessToast] = useState('');
-
-  useEffect(() => {
-    fetchUsers();
-    getEmployeesApi().then(res => setEmployees(res.data?.data || [])).catch(() => {});
-  }, []);
 
   const fetchUsers = async () => {
     setLoading(true);
@@ -68,6 +65,15 @@ const UserList = () => {
     }
   };
 
+  useEffect(() => {
+    fetchUsers();
+    if (isSuperAdmin) {
+      getTenantsApi().then(res => setTenants(res.data?.data || [])).catch(() => {});
+    } else {
+      getEmployeesApi().then(res => setEmployees(res.data?.data || [])).catch(() => {});
+    }
+  }, [isSuperAdmin]);
+
   const showToast = (msg) => {
     setSuccessToast(msg);
     setTimeout(() => setSuccessToast(''), 4000);
@@ -75,6 +81,7 @@ const UserList = () => {
 
   const handleOpenModal = (u = null) => {
     setErrorMsg('');
+    setShowPassword(false);
     if (u) {
       setEditingUser(u);
       setFormData({
@@ -82,6 +89,7 @@ const UserList = () => {
         password: '',
         role: u.role || 'Doctor',
         employee_id: u.employee_id?._id || '',
+        tenant_id: u.tenant_id?._id || u.tenant_id || '',
         full_name: u.full_name || '',
         email: u.email || '',
         status: u.status || 'Active'
@@ -91,8 +99,9 @@ const UserList = () => {
       setFormData({
         username: '',
         password: '',
-        role: 'Doctor',
+        role: isSuperAdmin ? 'Admin' : 'Doctor',
         employee_id: '',
+        tenant_id: isSuperAdmin && tenants.length > 0 ? tenants[0]._id : '',
         full_name: '',
         email: '',
         status: 'Active'
@@ -161,11 +170,19 @@ const UserList = () => {
     }
   };
 
-  const filtered = users.filter(u =>
-    u.username?.toLowerCase().includes(search.toLowerCase()) ||
-    u.full_name?.toLowerCase().includes(search.toLowerCase()) ||
-    u.role?.toLowerCase().includes(search.toLowerCase())
-  );
+  const filtered = users.filter((u) => {
+    const q = search.toLowerCase();
+    const matchesSearch =
+      !q ||
+      u.username?.toLowerCase().includes(q) ||
+      u.full_name?.toLowerCase().includes(q) ||
+      u.email?.toLowerCase().includes(q) ||
+      u.role?.toLowerCase().includes(q) ||
+      u.tenant_id?.name?.toLowerCase().includes(q);
+    const matchesRole = !roleFilter || u.role === roleFilter;
+    const matchesTenant = !tenantFilter || (u.tenant_id?._id || u.tenant_id) === tenantFilter;
+    return matchesSearch && matchesRole && matchesTenant;
+  });
 
   return (
     <div className="space-y-6">
@@ -220,7 +237,22 @@ const UserList = () => {
             )}
           </div>
 
-          <div className="w-full sm:w-64">
+          {isSuperAdmin && (
+            <div className="w-full sm:w-56">
+              <select
+                value={tenantFilter}
+                onChange={(e) => setTenantFilter(e.target.value)}
+                className="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 focus:bg-white focus:outline-none cursor-pointer"
+              >
+                <option value="">All Dental Clinics</option>
+                {tenants.map((t) => (
+                  <option key={t._id} value={t._id}>{t.name}</option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          <div className="w-full sm:w-52">
             <select
               value={roleFilter}
               onChange={(e) => setRoleFilter(e.target.value)}
@@ -230,6 +262,7 @@ const UserList = () => {
               <option value="Admin">Administrator</option>
               <option value="Doctor">Doctor</option>
               <option value="Receptionist/Cashier">Receptionist / Cashier</option>
+              {isSuperAdmin && <option value="Super Admin">Super Admin</option>}
             </select>
           </div>
 
@@ -266,7 +299,7 @@ const UserList = () => {
                     </span>
                   </th>
                   <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
-                    Linked Staff Record
+                    {isSuperAdmin ? 'Dental Clinic' : 'Linked Staff Record'}
                   </th>
                   <th className="py-3 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
                     Status
@@ -308,7 +341,18 @@ const UserList = () => {
                         </span>
                       </td>
                       <td className="py-4 px-4 text-slate-600">
-                        {u.employee_id ? `${u.employee_id.name} (${u.employee_id.position || 'Staff'})` : 'Unlinked'}
+                        {isSuperAdmin ? (
+                          u.tenant_id?.name ? (
+                            <span className="inline-flex items-center gap-1.5 font-semibold text-slate-800">
+                              <Building2 className="w-3.5 h-3.5 text-blue-600" />
+                              {u.tenant_id.name}
+                            </span>
+                          ) : (
+                            <span className="text-slate-400 italic">Platform Level</span>
+                          )
+                        ) : (
+                          u.employee_id ? `${u.employee_id.name} (${u.employee_id.position || 'Staff'})` : 'Unlinked'
+                        )}
                       </td>
                       <td className="py-4 px-4">
                         <button
@@ -389,16 +433,44 @@ const UserList = () => {
               <label className="block text-[11px] font-bold text-slate-700 mb-1">
                 {editingUser ? 'Reset Password (leave blank to keep)' : 'Password *'}
               </label>
-              <input
-                type="password"
-                required={!editingUser}
-                value={formData.password}
-                onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                placeholder={editingUser ? 'Leave blank to keep unchanged' : '••••••••'}
-                className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 bg-white transition"
-              />
+              <div className="relative">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  required={!editingUser}
+                  minLength={formData.password ? 6 : undefined}
+                  value={formData.password}
+                  onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                  placeholder={editingUser ? 'Leave blank to keep unchanged' : 'Min 6 characters'}
+                  className="w-full px-3.5 py-2 pr-9 rounded-xl border border-slate-200 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 bg-white transition"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((s) => !s)}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                  tabIndex={-1}
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
             </div>
           </div>
+
+          {isSuperAdmin && !editingUser && (
+            <div>
+              <label className="block text-[11px] font-bold text-slate-700 mb-1">Dental Clinic *</label>
+              <select
+                required
+                value={formData.tenant_id}
+                onChange={(e) => setFormData({ ...formData, tenant_id: e.target.value })}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 bg-white transition cursor-pointer"
+              >
+                <option value="">-- Select Dental Clinic --</option>
+                {tenants.map((t) => (
+                  <option key={t._id} value={t._id}>{t.name} (/{t.slug})</option>
+                ))}
+              </select>
+            </div>
+          )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
@@ -427,32 +499,34 @@ const UserList = () => {
             </div>
           </div>
 
-          {/* Searchable Employee Linker */}
-          <div>
-            <SearchableSelect
-              label="Link to Employee Record (Optional)"
-              icon={Contact}
-              placeholder="-- Search & Link Employee Profile --"
-              searchPlaceholder="Type employee name, ID, or position..."
-              value={formData.employee_id}
-              onChange={(val, item) => {
-                const emp = item?.raw || employees.find(e => e._id === val);
-                setFormData({
-                  ...formData,
-                  employee_id: val,
-                  full_name: emp ? emp.name : formData.full_name,
-                  email: emp?.email ? emp.email : formData.email
-                });
-              }}
-              options={employees.map(emp => ({
-                value: emp._id,
-                label: emp.name,
-                sublabel: `${emp.position || 'Staff'} • ID: ${emp.employee_id}`,
-                badge: emp.department || 'Staff',
-                raw: emp
-              }))}
-            />
-          </div>
+          {/* Searchable Employee Linker (Clinic Admins only) */}
+          {!isSuperAdmin && (
+            <div>
+              <SearchableSelect
+                label="Link to Employee Record (Optional)"
+                icon={Contact}
+                placeholder="-- Search & Link Employee Profile --"
+                searchPlaceholder="Type employee name, ID, or position..."
+                value={formData.employee_id}
+                onChange={(val, item) => {
+                  const emp = item?.raw || employees.find(e => e._id === val);
+                  setFormData({
+                    ...formData,
+                    employee_id: val,
+                    full_name: emp ? emp.name : formData.full_name,
+                    email: emp?.email ? emp.email : formData.email
+                  });
+                }}
+                options={employees.map(emp => ({
+                  value: emp._id,
+                  label: emp.name,
+                  sublabel: `${emp.position || 'Staff'} • ID: ${emp.employee_id}`,
+                  badge: emp.department || 'Staff',
+                  raw: emp
+                }))}
+              />
+            </div>
+          )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>

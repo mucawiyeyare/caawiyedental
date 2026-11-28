@@ -9,6 +9,10 @@ import {
   deleteTenant,
   getTenantFeatures,
   updateTenantFeatures,
+  getTenantAdmins,
+  createTenantAdmin,
+  updateTenantAdmin,
+  deleteTenantAdmin,
   getPlatformStats,
   getPlatformAuditLogs
 } from '../controllers/superAdmin.controller.js';
@@ -25,6 +29,12 @@ router.get('/tenants/:id', getTenantById);
 router.put('/tenants/:id', updateTenant);
 router.patch('/tenants/:id/status', changeTenantStatus);
 router.delete('/tenants/:id', deleteTenant);
+
+// Tenant admin & user credential management
+router.get('/tenants/:tenantId/admins', getTenantAdmins);
+router.post('/tenants/:tenantId/admins', createTenantAdmin);
+router.put('/tenants/:tenantId/admins/:userId', updateTenantAdmin);
+router.delete('/tenants/:tenantId/admins/:userId', deleteTenantAdmin);
 
 // Feature management
 router.get('/features/:tenantId', getTenantFeatures);

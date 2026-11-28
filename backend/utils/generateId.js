@@ -10,6 +10,7 @@ import Employee from '../models/Employee.js';
 import DentalService from '../models/DentalService.js';
 import DentalInventory from '../models/DentalInventory.js';
 import LabTest from '../models/LabTest.js';
+import DentalLabOrder from '../models/DentalLabOrder.js';
 
 /**
  * Tenant-aware unique code generator.
@@ -64,3 +65,4 @@ export const generateEmployeeCode = (tenantId) => generateUniqueCode(Employee, '
 export const generateServiceCode = (tenantId) => generateUniqueCode(DentalService, 'service_code', 'SRV', 3, false, tenantId);
 export const generateInventoryCode = (tenantId) => generateUniqueCode(DentalInventory, 'item_code', 'INV-MAT', 3, false, tenantId);
 export const generateLabTestCode = (tenantId) => generateUniqueCode(LabTest, 'test_code', 'LAB', 3, false, tenantId);
+export const generateDentalLabOrderCode = (tenantId) => generateUniqueCode(DentalLabOrder, 'order_code', 'DLB', 4, true, tenantId);

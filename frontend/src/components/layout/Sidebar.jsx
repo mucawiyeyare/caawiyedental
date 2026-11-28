@@ -10,6 +10,7 @@ import {
   HeartPulse,
   Sparkles,
   TestTube2,
+  FlaskConical,
   Pill,
   CreditCard,
   Receipt,
@@ -144,6 +145,7 @@ const Sidebar = ({ isOpen, onClose, onOpenProfile, isCollapsed = false }) => {
         { label: 'Dental Services', path: '/services', icon: Sparkles, feature: 'services' },
         { label: 'Pharmacy & Medicines', path: '/pharmacy', icon: Pill, feature: 'pharmacy' },
         { label: 'Laboratory', path: '/lab', icon: TestTube2, feature: 'lab' },
+        { label: 'Dental Lab', path: '/dental-lab', icon: FlaskConical, feature: 'dental_lab' },
         { label: 'Dental Inventory', path: '/inventory', icon: Boxes, feature: 'inventory' },
         { label: 'Reports & Analytics', path: '/reports', icon: FileBarChart, feature: 'reports' },
         { label: 'Settings', path: '/settings', icon: Settings, feature: 'settings' }
@@ -153,7 +155,8 @@ const Sidebar = ({ isOpen, onClose, onOpenProfile, isCollapsed = false }) => {
         { label: 'Dashboard', path: '/dashboard', icon: LayoutGrid },
         { label: 'Patients & History', path: '/patients', icon: Users, feature: 'patients' },
         { label: 'Pharmacy & Medicines', path: '/pharmacy', icon: Pill, feature: 'pharmacy' },
-        { label: 'Laboratory', path: '/lab', icon: TestTube2, feature: 'lab' }
+        { label: 'Laboratory', path: '/lab', icon: TestTube2, feature: 'lab' },
+        { label: 'Dental Lab', path: '/dental-lab', icon: FlaskConical, feature: 'dental_lab' }
       ];
     } else {
       // Clinic Administrator
@@ -170,9 +173,9 @@ const Sidebar = ({ isOpen, onClose, onOpenProfile, isCollapsed = false }) => {
         { label: 'Expenses', path: '/expenses', icon: DollarSign, feature: 'expenses' },
         { label: 'Pharmacy & Medicines', path: '/pharmacy', icon: Pill, feature: 'pharmacy' },
         { label: 'Laboratory', path: '/lab', icon: TestTube2, feature: 'lab' },
+        { label: 'Dental Lab', path: '/dental-lab', icon: FlaskConical, feature: 'dental_lab' },
         { label: 'Dental Inventory', path: '/inventory', icon: Boxes, feature: 'inventory' },
-        { label: 'Doctors & Staff', path: '/doctors', icon: UserCheck, feature: 'employees' },
-        { label: 'Employees Directory', path: '/employees', icon: Users, feature: 'employees' },
+        { label: 'Doctors & Staff', path: '/doctors', icon: UserCheck },
         { label: 'Users & Roles', path: '/users', icon: ShieldCheck },
         { label: 'Audit Logs', path: '/audit-logs', icon: FileText, feature: 'audit_logs' },
         { label: 'Reports & Analytics', path: '/reports', icon: FileBarChart, feature: 'reports' },

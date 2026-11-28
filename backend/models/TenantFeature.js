@@ -12,6 +12,7 @@ export const MODULE_REGISTRY = {
   payments:       { key: 'payments',       label: 'Cashier & Receipts',         description: 'Payment processing and receipts' },
   pharmacy:       { key: 'pharmacy',       label: 'Pharmacy & Medicines',       description: 'Medicine dispensing and prescriptions' },
   lab:            { key: 'lab',            label: 'Laboratory',                 description: 'Lab tests, requests and results' },
+  dental_lab:     { key: 'dental_lab',     label: 'Dental Lab',                 description: 'Prosthetic dental lab cases, tooth chart & billing statements' },
   inventory:      { key: 'inventory',      label: 'Dental Inventory',           description: 'Equipment and material management' },
   expenses:       { key: 'expenses',       label: 'Expenses',                   description: 'Operational expense tracking' },
   employees:      { key: 'employees',      label: 'Employee Directory',         description: 'Staff records and attendance' },

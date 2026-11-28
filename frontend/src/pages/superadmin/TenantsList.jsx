@@ -7,7 +7,11 @@ import {
   deleteTenantApi,
   getPlatformStatsApi,
   getTenantFeaturesApi,
-  updateTenantFeaturesApi
+  updateTenantFeaturesApi,
+  getTenantAdminsApi,
+  createTenantAdminApi,
+  updateTenantAdminApi,
+  deleteTenantAdminApi
 } from '../../api/endpoints.js';
 import {
   Building2,
@@ -19,17 +23,14 @@ import {
   Sliders,
   Edit,
   Eye,
+  EyeOff,
+  KeyRound,
+  UserPlus,
   Users,
   Search,
   Sparkles,
-  ToggleLeft,
-  ToggleRight,
-  Palette,
   AlertTriangle,
   RefreshCw,
-  ExternalLink,
-  Layers,
-  Activity,
   ArrowUpDown
 } from 'lucide-react';
 import Modal from '../../components/ui/Modal.jsx';
@@ -45,9 +46,9 @@ const MODULES_LIST = [
   { key: 'payments', label: 'Cashier & Receipts', desc: 'Payment collection & receipts' },
   { key: 'pharmacy', label: 'Pharmacy & Medicines', desc: 'Prescription dispensing' },
   { key: 'lab', label: 'Laboratory Module', desc: 'Lab orders, test sessions & results' },
+  { key: 'dental_lab', label: 'Dental Lab', desc: 'Prosthetic lab cases, tooth cross & billing statements' },
   { key: 'inventory', label: 'Dental Inventory', desc: 'Materials, tools & usage track' },
   { key: 'expenses', label: 'Expenses', desc: 'Operational cost tracking' },
-  { key: 'employees', label: 'Employees Directory', desc: 'Staff directory & profiles' },
   { key: 'reports', label: 'Reports & Analytics', desc: 'Financial & clinical reporting' },
   { key: 'audit_logs', label: 'Audit Logs', desc: 'Clinic security & event history' },
   { key: 'settings', label: 'Settings', desc: 'Clinic profile & fees customization' }
@@ -63,8 +64,27 @@ const TenantsList = () => {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isFeaturesOpen, setIsFeaturesOpen] = useState(false);
+  const [isAdminsOpen, setIsAdminsOpen] = useState(false);
   const [selectedTenant, setSelectedTenant] = useState(null);
   const logoInputRef = useRef(null);
+
+  // Clinic Admin Credentials Modal states
+  const [tenantUsers, setTenantUsers] = useState([]);
+  const [loadingAdmins, setLoadingAdmins] = useState(false);
+  const [editingAdminUser, setEditingAdminUser] = useState(null);
+  const [adminForm, setAdminForm] = useState({
+    username: '',
+    password: '',
+    full_name: '',
+    email: '',
+    role: 'Admin',
+    status: 'Active'
+  });
+  const [showCreatePassword, setShowCreatePassword] = useState(false);
+  const [showAdminPassword, setShowAdminPassword] = useState(false);
+  const [savingAdmin, setSavingAdmin] = useState(false);
+  const [adminErrorMsg, setAdminErrorMsg] = useState('');
+  const [adminSuccessMsg, setAdminSuccessMsg] = useState('');
 
   // Form states
   const [formData, setFormData] = useState({
@@ -217,6 +237,132 @@ const TenantsList = () => {
       }
     } catch (err) {
       console.error('Error fetching features:', err);
+    }
+  };
+
+  const handleOpenAdmins = async (tenant) => {
+    setSelectedTenant(tenant);
+    setEditingAdminUser(null);
+    setAdminForm({
+      username: '',
+      password: '',
+      full_name: '',
+      email: '',
+      role: 'Admin',
+      status: 'Active'
+    });
+    setShowAdminPassword(false);
+    setAdminErrorMsg('');
+    setAdminSuccessMsg('');
+    setIsAdminsOpen(true);
+    setLoadingAdmins(true);
+    try {
+      const res = await getTenantAdminsApi(tenant._id);
+      if (res.data.success) {
+        setTenantUsers(res.data.data || []);
+      }
+    } catch (err) {
+      setAdminErrorMsg(err.response?.data?.message || 'Failed to load clinic accounts');
+    } finally {
+      setLoadingAdmins(false);
+    }
+  };
+
+  const handleStartEditAdmin = (account) => {
+    setEditingAdminUser(account);
+    setAdminForm({
+      username: account.username || '',
+      password: '',
+      full_name: account.full_name || '',
+      email: account.email || '',
+      role: account.role || 'Admin',
+      status: account.status || 'Active'
+    });
+    setShowAdminPassword(false);
+    setAdminErrorMsg('');
+    setAdminSuccessMsg('');
+  };
+
+  const handleResetAdminForm = () => {
+    setEditingAdminUser(null);
+    setAdminForm({
+      username: '',
+      password: '',
+      full_name: '',
+      email: '',
+      role: 'Admin',
+      status: 'Active'
+    });
+    setShowAdminPassword(false);
+    setAdminErrorMsg('');
+  };
+
+  const handleSaveTenantAdmin = async (e) => {
+    e.preventDefault();
+    if (!selectedTenant) return;
+    setSavingAdmin(true);
+    setAdminErrorMsg('');
+    setAdminSuccessMsg('');
+    try {
+      if (editingAdminUser) {
+        const payload = {
+          username: adminForm.username.trim().toLowerCase(),
+          full_name: adminForm.full_name.trim(),
+          email: adminForm.email.trim(),
+          role: adminForm.role,
+          status: adminForm.status
+        };
+        if (adminForm.password.trim()) {
+          payload.password = adminForm.password.trim();
+        }
+        const res = await updateTenantAdminApi(selectedTenant._id, editingAdminUser._id, payload);
+        if (res.data.success) {
+          setAdminSuccessMsg(res.data.message || 'Credentials updated successfully.');
+          handleResetAdminForm();
+          const refreshed = await getTenantAdminsApi(selectedTenant._id);
+          if (refreshed.data.success) setTenantUsers(refreshed.data.data || []);
+          loadData();
+        }
+      } else {
+        const res = await createTenantAdminApi(selectedTenant._id, {
+          username: adminForm.username.trim().toLowerCase(),
+          password: adminForm.password,
+          full_name: adminForm.full_name.trim(),
+          email: adminForm.email.trim(),
+          role: adminForm.role,
+          status: adminForm.status
+        });
+        if (res.data.success) {
+          setAdminSuccessMsg(res.data.message || 'Admin account created successfully.');
+          handleResetAdminForm();
+          const refreshed = await getTenantAdminsApi(selectedTenant._id);
+          if (refreshed.data.success) setTenantUsers(refreshed.data.data || []);
+          loadData();
+        }
+      }
+    } catch (err) {
+      setAdminErrorMsg(err.response?.data?.message || 'Failed to save user credentials');
+    } finally {
+      setSavingAdmin(false);
+    }
+  };
+
+  const handleDeleteTenantAdmin = async (account) => {
+    if (!selectedTenant) return;
+    if (!window.confirm(`Permanently delete user "@${account.username}" from "${selectedTenant.name}"?`)) return;
+    setAdminErrorMsg('');
+    setAdminSuccessMsg('');
+    try {
+      const res = await deleteTenantAdminApi(selectedTenant._id, account._id);
+      if (res.data.success) {
+        setAdminSuccessMsg(res.data.message || 'Account deleted.');
+        if (editingAdminUser?._id === account._id) handleResetAdminForm();
+        const refreshed = await getTenantAdminsApi(selectedTenant._id);
+        if (refreshed.data.success) setTenantUsers(refreshed.data.data || []);
+        loadData();
+      }
+    } catch (err) {
+      setAdminErrorMsg(err.response?.data?.message || 'Failed to delete user');
     }
   };
 
@@ -472,6 +618,24 @@ const TenantsList = () => {
                               <span className="text-[10px] text-slate-400">• {t.phone}</span>
                             )}
                           </div>
+                          {Array.isArray(t.adminUsers) && t.adminUsers.length > 0 && (
+                            <div className="flex flex-wrap items-center gap-1 mt-1">
+                              {t.adminUsers.slice(0, 2).map((adm) => (
+                                <span
+                                  key={adm._id}
+                                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-100 font-mono text-[10px] font-bold"
+                                  title={`Clinic Admin: ${adm.full_name || adm.username}`}
+                                >
+                                  <Shield className="w-2.5 h-2.5" />@{adm.username}
+                                </span>
+                              ))}
+                              {t.adminUsers.length > 2 && (
+                                <span className="text-[10px] text-slate-400 font-semibold">
+                                  +{t.adminUsers.length - 2} more
+                                </span>
+                              )}
+                            </div>
+                          )}
                         </div>
                       </div>
                     </td>
@@ -534,6 +698,16 @@ const TenantsList = () => {
 
                     <td className="py-4 px-5 text-right">
                       <div className="inline-flex items-center gap-1.5">
+                        {/* Manage Clinic Admin Users & Passwords */}
+                        <button
+                          onClick={() => handleOpenAdmins(t)}
+                          className="px-2.5 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-xs transition border border-blue-200 flex items-center gap-1 cursor-pointer"
+                          title="Create & Change Clinic Admin Usernames and Passwords"
+                        >
+                          <KeyRound className="w-3.5 h-3.5" />
+                          <span>Admins</span>
+                        </button>
+
                         {/* Feature Switches Button */}
                         <button
                           onClick={() => handleOpenFeatures(t)}
@@ -766,14 +940,25 @@ const TenantsList = () => {
 
               <div>
                 <label className="block font-bold text-slate-700 mb-1">Admin Password *</label>
-                <input
-                  type="password"
-                  required
-                  value={formData.admin_password}
-                  onChange={(e) => setFormData({ ...formData, admin_password: e.target.value })}
-                  placeholder="Min 6 characters"
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl"
-                />
+                <div className="relative">
+                  <input
+                    type={showCreatePassword ? 'text' : 'password'}
+                    required
+                    minLength={6}
+                    value={formData.admin_password}
+                    onChange={(e) => setFormData({ ...formData, admin_password: e.target.value })}
+                    placeholder="Min 6 characters"
+                    className="w-full px-3 py-2 pr-9 bg-slate-50 border border-slate-200 rounded-xl"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowCreatePassword((s) => !s)}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                    tabIndex={-1}
+                  >
+                    {showCreatePassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
               </div>
 
               <div>
@@ -1105,6 +1290,277 @@ const TenantsList = () => {
             >
               {savingFeatures ? 'Saving Entitlements...' : 'Save Module Features'}
             </button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* ── CLINIC ADMIN ACCOUNTS & CREDENTIALS MODAL ── */}
+      <Modal
+        isOpen={isAdminsOpen}
+        onClose={() => setIsAdminsOpen(false)}
+        icon={KeyRound}
+        title={`Clinic Admin Accounts: ${selectedTenant?.name || ''}`}
+        subtitle="Create new clinic administrators or update existing usernames and passwords."
+        maxWidth="max-w-3xl"
+      >
+        <div className="space-y-5 text-xs">
+          {adminErrorMsg && (
+            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-semibold flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 shrink-0" />
+              <span>{adminErrorMsg}</span>
+            </div>
+          )}
+
+          {adminSuccessMsg && (
+            <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 font-semibold flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                <span>{adminSuccessMsg}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAdminSuccessMsg('')}
+                className="text-emerald-600 hover:text-emerald-800 font-bold cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+          )}
+
+          {/* Create / Edit Credentials Form */}
+          <form
+            onSubmit={handleSaveTenantAdmin}
+            className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3"
+          >
+            <div className="flex items-center justify-between">
+              <h4 className="font-bold text-slate-900 flex items-center gap-1.5">
+                {editingAdminUser ? (
+                  <>
+                    <KeyRound className="w-4 h-4 text-blue-600" />
+                    <span>
+                      Change Credentials for{' '}
+                      <span className="font-mono text-blue-700">@{editingAdminUser.username}</span>
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <UserPlus className="w-4 h-4 text-blue-600" />
+                    <span>Create New Clinic Admin / User Account</span>
+                  </>
+                )}
+              </h4>
+              {editingAdminUser && (
+                <button
+                  type="button"
+                  onClick={handleResetAdminForm}
+                  className="text-[11px] font-bold text-slate-500 hover:text-slate-800 underline cursor-pointer"
+                >
+                  Cancel Edit
+                </button>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Username *</label>
+                <input
+                  type="text"
+                  required
+                  value={adminForm.username}
+                  onChange={(e) => setAdminForm({ ...adminForm, username: e.target.value.toLowerCase().replace(/\s+/g, '') })}
+                  placeholder="e.g. clinic_admin"
+                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">
+                  {editingAdminUser ? 'New Password (leave blank to keep current)' : 'Password * (min 6 chars)'}
+                </label>
+                <div className="relative">
+                  <input
+                    type={showAdminPassword ? 'text' : 'password'}
+                    required={!editingAdminUser}
+                    minLength={adminForm.password ? 6 : undefined}
+                    value={adminForm.password}
+                    onChange={(e) => setAdminForm({ ...adminForm, password: e.target.value })}
+                    placeholder={editingAdminUser ? 'Enter new password to reset...' : 'Min 6 characters'}
+                    className="w-full px-3 py-2 pr-9 bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowAdminPassword((s) => !s)}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                    tabIndex={-1}
+                  >
+                    {showAdminPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Full Name</label>
+                <input
+                  type="text"
+                  value={adminForm.full_name}
+                  onChange={(e) => setAdminForm({ ...adminForm, full_name: e.target.value })}
+                  placeholder="e.g. Dr. Ahmed Ali"
+                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Email</label>
+                <input
+                  type="email"
+                  value={adminForm.email}
+                  onChange={(e) => setAdminForm({ ...adminForm, email: e.target.value })}
+                  placeholder="admin@clinic.com"
+                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Role</label>
+                <select
+                  value={adminForm.role}
+                  onChange={(e) => setAdminForm({ ...adminForm, role: e.target.value })}
+                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl font-bold text-slate-800 cursor-pointer"
+                >
+                  <option value="Admin">Clinic Administrator (Admin)</option>
+                  <option value="Doctor">Doctor</option>
+                  <option value="Receptionist/Cashier">Receptionist / Cashier</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Account Status</label>
+                <select
+                  value={adminForm.status}
+                  onChange={(e) => setAdminForm({ ...adminForm, status: e.target.value })}
+                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl font-bold text-slate-800 cursor-pointer"
+                >
+                  <option value="Active">Active (Can Login)</option>
+                  <option value="Inactive">Inactive (Blocked)</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-1">
+              {editingAdminUser && (
+                <button
+                  type="button"
+                  onClick={handleResetAdminForm}
+                  className="px-3.5 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold transition cursor-pointer"
+                >
+                  Cancel
+                </button>
+              )}
+              <button
+                type="submit"
+                disabled={savingAdmin}
+                className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold transition shadow-sm disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
+              >
+                {editingAdminUser ? <KeyRound className="w-3.5 h-3.5" /> : <UserPlus className="w-3.5 h-3.5" />}
+                <span>
+                  {savingAdmin
+                    ? 'Saving...'
+                    : editingAdminUser
+                    ? 'Update Username / Password'
+                    : 'Create Admin Account'}
+                </span>
+              </button>
+            </div>
+          </form>
+
+          {/* Existing Accounts Table */}
+          <div>
+            <div className="flex items-center justify-between mb-2">
+              <h4 className="font-bold text-slate-800 flex items-center gap-1.5">
+                <Users className="w-4 h-4 text-slate-500" />
+                <span>Existing Accounts ({tenantUsers.length})</span>
+              </h4>
+            </div>
+
+            {loadingAdmins ? (
+              <div className="py-8 text-center text-slate-400">Loading clinic accounts...</div>
+            ) : tenantUsers.length === 0 ? (
+              <div className="py-8 text-center bg-slate-50 border border-dashed border-slate-200 rounded-2xl text-slate-400">
+                No user accounts yet for this clinic. Use the form above to create the first Admin account.
+              </div>
+            ) : (
+              <div className="border border-slate-200 rounded-2xl overflow-hidden max-h-[280px] overflow-y-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead className="bg-slate-50 border-b border-slate-200 sticky top-0">
+                    <tr>
+                      <th className="py-2.5 px-3.5 text-[11px] font-bold text-slate-500">Username</th>
+                      <th className="py-2.5 px-3.5 text-[11px] font-bold text-slate-500">Full Name</th>
+                      <th className="py-2.5 px-3.5 text-[11px] font-bold text-slate-500">Role</th>
+                      <th className="py-2.5 px-3.5 text-[11px] font-bold text-slate-500">Status</th>
+                      <th className="py-2.5 px-3.5 text-[11px] font-bold text-slate-500 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {tenantUsers.map((acc) => (
+                      <tr
+                        key={acc._id}
+                        className={editingAdminUser?._id === acc._id ? 'bg-blue-50/70' : 'hover:bg-slate-50/70'}
+                      >
+                        <td className="py-2.5 px-3.5 font-mono font-bold text-blue-700">@{acc.username}</td>
+                        <td className="py-2.5 px-3.5">
+                          <div className="font-bold text-slate-800">{acc.full_name || '—'}</div>
+                          {acc.email && <div className="text-[10px] text-slate-400">{acc.email}</div>}
+                        </td>
+                        <td className="py-2.5 px-3.5">
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                              acc.role === 'Admin'
+                                ? 'bg-purple-50 text-purple-700 border-purple-200'
+                                : acc.role === 'Doctor'
+                                ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                                : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            }`}
+                          >
+                            {acc.role}
+                          </span>
+                        </td>
+                        <td className="py-2.5 px-3.5">
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                              acc.status === 'Active'
+                                ? 'bg-emerald-50 text-emerald-700'
+                                : 'bg-rose-50 text-rose-700'
+                            }`}
+                          >
+                            {acc.status}
+                          </span>
+                        </td>
+                        <td className="py-2.5 px-3.5 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => handleStartEditAdmin(acc)}
+                              className="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-[11px] border border-blue-200 transition cursor-pointer inline-flex items-center gap-1"
+                            >
+                              <Edit className="w-3 h-3" />
+                              <span>Change</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteTenantAdmin(acc)}
+                              className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 transition cursor-pointer"
+                              title="Delete account"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
         </div>
       </Modal>
