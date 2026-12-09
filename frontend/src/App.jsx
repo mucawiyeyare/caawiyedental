@@ -96,8 +96,8 @@ function App() {
             <Route path="/lab/results" element={<LabManager />} />
           </Route>
 
-          {/* Dental Lab — Prosthetics & Statement Ledger (Feature Guard: dental_lab) */}
-          <Route element={<ProtectedRoute requiredFeature="dental_lab" />}>
+          {/* Dental Lab — Prosthetics & Statement Ledger (Feature Guard: dental_lab; hidden from Receptionist/Cashier) */}
+          <Route element={<ProtectedRoute allowedRoles={['Admin', 'Doctor']} requiredFeature="dental_lab" />}>
             <Route path="/dental-lab" element={<DentalLabManager />} />
           </Route>
 

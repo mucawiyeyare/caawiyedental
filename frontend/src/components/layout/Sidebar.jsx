@@ -155,8 +155,7 @@ const Sidebar = ({ isOpen, onClose, onOpenProfile, isCollapsed = false }) => {
         { label: 'Dashboard', path: '/dashboard', icon: LayoutGrid },
         { label: 'Patients & History', path: '/patients', icon: Users, feature: 'patients' },
         { label: 'Pharmacy & Medicines', path: '/pharmacy', icon: Pill, feature: 'pharmacy' },
-        { label: 'Laboratory', path: '/lab', icon: TestTube2, feature: 'lab' },
-        { label: 'Dental Lab', path: '/dental-lab', icon: FlaskConical, feature: 'dental_lab' }
+        { label: 'Laboratory', path: '/lab', icon: TestTube2, feature: 'lab' }
       ];
     } else {
       // Clinic Administrator
