@@ -40,8 +40,9 @@ const ConsultationTokenModal = ({ isOpen, onClose, visit }) => {
     /* Header */
     .header { text-align: center; border-bottom: 1.5px dashed #cbd5e1;
                padding-bottom: 12px; margin-bottom: 14px; }
-    .header img { width: 56px; height: 56px; border-radius: 50%; object-fit: cover;
-                   border: 2px solid #f59e0b; display: block; margin: 0 auto 6px; }
+    .header img { width: 80px; height: 80px; border-radius: 6px; object-fit: contain;
+                   background: #ffffff; border: 1px solid #e2e8f0; padding: 4px;
+                   display: block; margin: 0 auto 8px; }
     .clinic-name { font-size: 13px; font-weight: 900; color: #0f172a;
                     text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 2px; }
     .clinic-sub  { font-size: 9px; font-weight: 700; color: #d97706;
@@ -204,8 +205,7 @@ const ConsultationTokenModal = ({ isOpen, onClose, visit }) => {
               src={clinicLogo}
               alt={clinicName}
               onError={(e) => { e.target.onerror = null; e.target.src = '/logo.png'; }}
-              className="w-14 h-14 mx-auto rounded-full object-cover border-2 shadow-xs mb-1.5"
-              style={{ borderColor: clinicColor }}
+              className="w-20 h-20 sm:w-24 sm:h-24 mx-auto rounded-md object-contain bg-white border border-slate-200 p-1.5 shadow-2xs mb-2"
             />
             <h2 className="text-sm sm:text-base font-black text-slate-900 uppercase tracking-tight">
               {clinicName}

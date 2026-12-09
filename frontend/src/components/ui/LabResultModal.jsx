@@ -283,12 +283,12 @@ export const printLabResultLetter = (labData, patientProp = null, tenant = null)
     }
 
     .clinic-logo {
-      width: 68px;
-      height: 68px;
-      border-radius: 50%;
-      object-fit: cover;
-      border: 2.5px solid #f59e0b;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+      width: 84px;
+      height: 84px;
+      border-radius: 6px;
+      object-fit: contain;
+      padding: 4px;
+      border: 1px solid #e2e8f0;
       flex-shrink: 0;
       background: #ffffff;
     }
@@ -784,7 +784,7 @@ const LabResultModal = ({ isOpen, onClose, labData, patient: patientProp }) => {
                   e.target.onerror = null;
                   e.target.src = '/logo.png';
                 }}
-                className="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover border-2 border-amber-500 shadow-md shrink-0"
+                className="w-20 h-20 sm:w-24 sm:h-24 rounded-md object-contain bg-white border border-slate-200 p-1.5 shadow-2xs shrink-0"
               />
               <div>
                 <h2 className="text-base sm:text-lg font-black text-slate-900 uppercase tracking-tight">

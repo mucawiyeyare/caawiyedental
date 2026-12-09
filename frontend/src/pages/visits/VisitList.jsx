@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
 import {
@@ -51,7 +51,9 @@ import {
   ShieldCheck,
   ArrowUpDown,
   Printer,
-  Trash2
+  Trash2,
+  ChevronDown,
+  ChevronUp
 } from 'lucide-react';
 import SearchableSelect from '../../components/ui/SearchableSelect.jsx';
 
@@ -143,20 +145,22 @@ const VisitList = () => {
     performed_by: ''
   });
 
-  // Treatment — multi-service state
+  // Treatment — multi-service state (each service has its own tooth selection chart)
   const EMPTY_SERVICE = () => ({
     _key: Date.now() + Math.random(),
     service_id: '',
     tooth_number: '',
     treatment_notes: '',
     price: 0,
-    discount: 0
+    discount: 0,
+    showToothChart: true
   });
 
-  const [treatmentTeeth, setTreatmentTeeth] = useState('');
   const [treatmentCommonNotes, setTreatmentCommonNotes] = useState('');
   const [treatmentServices, setTreatmentServices] = useState([EMPTY_SERVICE()]);
   const [treatmentFollowupDate, setTreatmentFollowupDate] = useState('');
+  const serviceCardRefs = useRef({});
+  const pendingScrollServiceKeyRef = useRef(null);
 
   // Legacy single-field (kept for backward-compat; unused in new modal)
   const [treatmentForm, setTreatmentForm] = useState({
@@ -220,6 +224,23 @@ const VisitList = () => {
     getServicesApi().then(res => setServices(res.data?.data || [])).catch(() => {});
     getLabTestsApi().then(res => setLabTests(res.data?.data || [])).catch(() => {});
   }, [search, statusFilter, todayFilter]);
+
+  // Smoothly scroll to newly added service card so its fresh tooth chart is immediately in view
+  useEffect(() => {
+    const key = pendingScrollServiceKeyRef.current;
+    if (!key) return;
+    const el = serviceCardRefs.current[key];
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    pendingScrollServiceKeyRef.current = null;
+  }, [treatmentServices.length]);
+
+  const handleAddTreatmentService = () => {
+    const newSvc = EMPTY_SERVICE();
+    pendingScrollServiceKeyRef.current = newSvc._key;
+    setTreatmentServices(prev => [...prev, newSvc]);
+  };
 
   const handleOpenNewVisitModal = async () => {
     try {
@@ -402,7 +423,7 @@ const VisitList = () => {
     }
     const defaultSrv = latestServices[0];
     // Reset multi-service form
-    setTreatmentTeeth('');
+    setErrorMsg('');
     setTreatmentCommonNotes('');
     setTreatmentServices([{
       _key: Date.now(),
@@ -410,7 +431,8 @@ const VisitList = () => {
       tooth_number: '',
       treatment_notes: '',
       price: defaultSrv?.price ?? 0,
-      discount: 0
+      discount: 0,
+      showToothChart: true
     }]);
     setTreatmentFollowupDate('');
     setIsTreatmentModalOpen(true);
@@ -523,7 +545,7 @@ const VisitList = () => {
       const servicesPayload = treatmentServices.map(svc => {
         const svcPrice = Number(svc.price) || 0;
         const svcDiscount = Math.min(Number(svc.discount) || 0, svcPrice);
-        const resolvedTooth = svc.tooth_number ? svc.tooth_number.trim() : (treatmentTeeth ? treatmentTeeth.trim() : '');
+        const resolvedTooth = svc.tooth_number ? svc.tooth_number.trim() : '';
         return {
           service_id: svc.service_id,
           tooth_number: resolvedTooth,
@@ -1303,45 +1325,23 @@ const VisitList = () => {
         </div>
       </Modal>
 
-      {/* 4. Dental Treatment Recording Modal — Multi-Service (One Visit) */}
+      {/* 4. Dental Treatment Recording Modal — Multi-Service (One Visit, Per-Service Tooth Selection) */}
       <Modal
         isOpen={isTreatmentModalOpen}
         onClose={() => setIsTreatmentModalOpen(false)}
         title="Record Dental Procedure & Treatment"
-        maxWidth="max-w-4xl"
+        maxWidth="max-w-5xl"
       >
         <form onSubmit={submitTreatment} className="space-y-6 text-sm">
           {errorMsg && <div className="p-3.5 bg-rose-50 text-rose-700 rounded-xl font-semibold">{errorMsg}</div>}
 
-          {/* ── 1. Interactive Tooth Chart (ONE SINGLE BOX AT THE TOP) ── */}
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <label className="block font-bold text-slate-800 text-sm">Target Tooth / Teeth Selection</label>
-              {treatmentTeeth && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setTreatmentTeeth('');
-                    setTreatmentServices(prev => prev.map(s => ({ ...s, tooth_number: '' })));
-                  }}
-                  className="text-sm text-rose-600 hover:underline font-bold cursor-pointer"
-                >
-                  Clear (None)
-                </button>
-              )}
-            </div>
-            <ToothChart
-              selectedTooth={treatmentTeeth}
-              onSelectTooth={(t) => setTreatmentTeeth(t)}
-            />
-          </div>
-
-          {/* ── 2. Per-Service Entries (No duplicate tooth box, No duplicate clinical notes) ── */}
-          <div className="space-y-4">
+          {/* ── 1. Per-Service Entries (Each service shows its own Interactive Tooth Chart + Procedure/Price/Discount) ── */}
+          <div className="space-y-5">
             {treatmentServices.map((svc, idx) => {
               const svcPrice    = Number(svc.price)    || 0;
               const svcDiscount = Math.min(Number(svc.discount) || 0, svcPrice);
               const svcTotal    = Math.max(0, svcPrice - svcDiscount);
+              const isChartVisible = svc.showToothChart !== false;
 
               const updateSvc = (patch) => {
                 setTreatmentServices(prev =>
@@ -1349,41 +1349,54 @@ const VisitList = () => {
                 );
               };
 
-              const parsedTeeth = treatmentTeeth
-                ? treatmentTeeth.split(',').map(s => s.trim()).filter(Boolean)
-                : [];
-
               return (
                 <div
                   key={svc._key}
+                  ref={(el) => {
+                    if (el) serviceCardRefs.current[svc._key] = el;
+                    else delete serviceCardRefs.current[svc._key];
+                  }}
                   className="border border-slate-200 rounded-2xl overflow-hidden shadow-xs bg-white"
                 >
                   {/* Service Header */}
-                  <div className="flex items-center justify-between px-5 py-3 bg-slate-50 border-b border-slate-200">
-                    <div className="flex items-center gap-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 bg-slate-50 border-b border-slate-200">
+                    <div className="flex flex-wrap items-center gap-2.5">
                       <span className="font-black text-slate-800 text-sm uppercase tracking-wide">
-                        {idx === 0 ? '🦷 Service 1' : `🦷 Service ${idx + 1}`}
+                        🦷 Service {idx + 1}
                       </span>
 
-                      {/* If multiple teeth were chosen in the top box, allow assigning specific tooth */}
-                      {parsedTeeth.length > 1 && (
-                        <div className="flex items-center gap-2 ml-2 pl-3 border-l border-slate-300">
-                          <span className="text-xs font-bold text-slate-600">Assign to:</span>
-                          <select
-                            value={svc.tooth_number || ''}
-                            onChange={(e) => updateSvc({ tooth_number: e.target.value })}
-                            className="py-1 px-2.5 bg-white border border-slate-200 rounded-lg text-xs font-bold text-blue-700 focus:outline-none cursor-pointer"
-                          >
-                            <option value="">All Selected ({treatmentTeeth})</option>
-                            {parsedTeeth.map(t => (
-                              <option key={t} value={t}>Tooth {t}</option>
-                            ))}
-                          </select>
-                        </div>
+                      {svc.tooth_number ? (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-xs font-mono font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                          Tooth: {svc.tooth_number}
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-500 border border-slate-200">
+                          No tooth selected
+                        </span>
                       )}
                     </div>
 
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2.5">
+                      {/* Toggle Teeth Chart visibility */}
+                      <button
+                        type="button"
+                        onClick={() => updateSvc({ showToothChart: !isChartVisible })}
+                        className="flex items-center gap-1 px-2.5 py-1 text-slate-600 hover:text-blue-700 hover:bg-blue-50 rounded-lg font-bold transition text-xs cursor-pointer border border-slate-200 bg-white"
+                        title={isChartVisible ? 'Hide teeth chart' : 'Show teeth chart'}
+                      >
+                        {isChartVisible ? (
+                          <>
+                            <ChevronUp className="w-3.5 h-3.5" />
+                            <span>Hide Teeth</span>
+                          </>
+                        ) : (
+                          <>
+                            <ChevronDown className="w-3.5 h-3.5" />
+                            <span>Choose Tooth</span>
+                          </>
+                        )}
+                      </button>
+
                       {/* Per-service sub-total pill */}
                       <div className="flex items-center gap-2 text-xs">
                         <span className="text-slate-500 font-semibold">Service Total:</span>
@@ -1409,7 +1422,33 @@ const VisitList = () => {
                     </div>
                   </div>
 
-                  <div className="p-5">
+                  <div className="p-4 sm:p-5 space-y-5">
+                    {/* Per-Service Interactive Tooth Chart */}
+                    {isChartVisible && (
+                      <div>
+                        <div className="flex items-center justify-between mb-2">
+                          <label className="block font-bold text-slate-800 text-sm">
+                            Target Tooth / Teeth Selection — Service {idx + 1}
+                          </label>
+                          {svc.tooth_number && (
+                            <button
+                              type="button"
+                              onClick={() => updateSvc({ tooth_number: '' })}
+                              className="text-xs text-rose-600 hover:underline font-bold cursor-pointer"
+                            >
+                              Clear (None)
+                            </button>
+                          )}
+                        </div>
+                        <div className="overflow-x-auto">
+                          <ToothChart
+                            selectedTooth={svc.tooth_number}
+                            onSelectTooth={(t) => updateSvc({ tooth_number: t })}
+                          />
+                        </div>
+                      </div>
+                    )}
+
                     {/* Row: Dental Procedure + Price + Doctor Discount (with Add Service + button) */}
                     <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-start">
                       
@@ -1456,22 +1495,12 @@ const VisitList = () => {
                       <div className="sm:col-span-4">
                         <div className="flex items-center justify-between gap-3 mb-2">
                           <label className="font-bold text-emerald-700 text-sm whitespace-nowrap">Doctor Discount ($)</label>
-                          {idx === 0 && (
+                          {idx === treatmentServices.length - 1 && (
                             <button
                               type="button"
-                              onClick={() => setTreatmentServices(prev => [
-                                ...prev,
-                                {
-                                  _key: Date.now() + Math.random(),
-                                  service_id: '',
-                                  tooth_number: '',
-                                  treatment_notes: '',
-                                  price: 0,
-                                  discount: 0
-                                }
-                              ])}
+                              onClick={handleAddTreatmentService}
                               className="text-xs font-black text-blue-600 hover:text-white hover:bg-blue-600 flex items-center gap-1.5 cursor-pointer bg-blue-50 px-3 py-1 rounded-lg border border-blue-200 transition shadow-2xs whitespace-nowrap"
-                              title="Add another service"
+                              title="Add another service with its own tooth selection"
                             >
                               <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
                               <span>Add Service +</span>
@@ -1501,7 +1530,7 @@ const VisitList = () => {
             })}
           </div>
 
-          {/* ── 3. Single Common Procedure & Clinical Notes for All Services ── */}
+          {/* ── 2. Single Common Procedure & Clinical Notes for All Services ── */}
           <div>
             <label className="block font-bold text-slate-800 mb-2 text-sm">Procedure &amp; Clinical Notes</label>
             <textarea
@@ -1513,7 +1542,7 @@ const VisitList = () => {
             />
           </div>
 
-          {/* ── 4. Totals Summary Table ── */}
+          {/* ── 3. Totals Summary Table ── */}
           {treatmentServices.length > 0 && (() => {
             const totalPrice    = treatmentServices.reduce((s, v) => s + (Number(v.price)    || 0), 0);
             const totalDiscount = treatmentServices.reduce((s, v) => s + Math.min(Number(v.discount) || 0, Number(v.price) || 0), 0);
@@ -1532,11 +1561,11 @@ const VisitList = () => {
                     const t = p - d;
                     const name = services.find(s => s._id === svc.service_id)?.service_name || `Service ${i + 1}`;
                     return (
-                      <div key={svc._key} className="flex items-center justify-between text-sm text-slate-300">
-                        <span className="truncate max-w-[260px] font-medium">
-                          {i + 1}. {name} {svc.tooth_number ? `(${svc.tooth_number})` : ''}
+                      <div key={svc._key} className="flex items-center justify-between text-sm text-slate-300 gap-4">
+                        <span className="truncate flex-1 font-medium">
+                          {i + 1}. {name} {svc.tooth_number ? `(Tooth: ${svc.tooth_number})` : ''}
                         </span>
-                        <div className="flex items-center gap-6 font-mono text-sm">
+                        <div className="flex items-center gap-6 font-mono text-sm shrink-0">
                           <span className="text-slate-400">${p.toFixed(2)}</span>
                           <span className="text-emerald-400">-${d.toFixed(2)}</span>
                           <span className="font-bold text-white">${t.toFixed(2)}</span>

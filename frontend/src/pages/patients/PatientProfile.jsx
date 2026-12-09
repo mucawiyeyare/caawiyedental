@@ -383,8 +383,7 @@ const PatientProfile = () => {
               <img
                 src={clinic.logo}
                 alt={clinic.name}
-                className="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover border-2 shadow-md shrink-0"
-                style={{ borderColor: clinic.primaryColor }}
+                className="w-20 h-20 sm:w-24 sm:h-24 rounded-md object-contain bg-white border border-slate-200 p-1.5 shadow-2xs shrink-0"
               />
               <div>
                 <h2 className="text-base sm:text-xl font-black text-slate-900 uppercase tracking-tight">

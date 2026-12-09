@@ -6,6 +6,9 @@ import {
   createInventoryItem,
   updateInventoryItem,
   recordItemUsage,
+  recordSupplierPayment,
+  paySupplier,
+  deleteSupplierPayment,
   deleteInventoryItem,
   getCategories,
   createCategory,
@@ -27,6 +30,9 @@ router.route('/categories/:id')
   .put(authorize('Admin', 'Doctor'), updateCategory)
   .delete(authorize('Admin', 'Doctor'), deleteCategory);
 
+// ── Pay a supplier a lump sum (subtracted from previous outstanding purchase cost) ──
+router.post('/supplier-payments', authorize('Admin', 'Doctor'), paySupplier);
+
 // ── Item Inventory CRUD & Usage ──
 router.route('/')
   .get(getInventory)
@@ -38,5 +44,9 @@ router.route('/:id')
   .delete(authorize('Admin', 'Doctor'), deleteInventoryItem);
 
 router.post('/:id/usage', authorize('Admin', 'Doctor'), recordItemUsage);
+
+// ── Supplier Payments (pay supplier for purchased materials) ──
+router.post('/:id/payments', authorize('Admin', 'Doctor'), recordSupplierPayment);
+router.delete('/:id/payments/:paymentId', authorize('Admin'), deleteSupplierPayment);
 
 export default router;

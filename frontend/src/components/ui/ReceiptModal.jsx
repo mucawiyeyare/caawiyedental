@@ -46,9 +46,10 @@ const ReceiptModal = ({ isOpen, onClose, payment }) => {
     /* ── Header ── */
     .header { text-align: center; border-bottom: 1.5px dashed #cbd5e1;
                padding-bottom: 16px; margin-bottom: 16px; }
-    .header img { width: 72px; height: 72px; border-radius: 50%;
-                   object-fit: cover; border: 2.5px solid #f59e0b;
-                   display: block; margin: 0 auto 8px; }
+    .header img { width: 96px; height: 96px; border-radius: 6px;
+                   object-fit: contain; background: #ffffff;
+                   border: 1px solid #e2e8f0; padding: 4px;
+                   display: block; margin: 0 auto 10px; }
     .clinic-name { font-size: 15px; font-weight: 900; color: #0f172a;
                     text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 2px; }
     .clinic-subtitle { font-size: 10px; font-weight: 700; color: #d97706;
@@ -309,8 +310,7 @@ const ReceiptModal = ({ isOpen, onClose, payment }) => {
               src={clinicLogo}
               alt={clinicName}
               onError={(e) => { e.target.onerror = null; e.target.src = '/logo.png'; }}
-              className="w-16 h-16 sm:w-20 sm:h-20 mx-auto rounded-full object-cover border-2 shadow-xs mb-2"
-              style={{ borderColor: clinicColor }}
+              className="w-24 h-24 sm:w-28 sm:h-28 mx-auto rounded-md object-contain bg-white border border-slate-200 p-1.5 shadow-2xs mb-2.5"
             />
             <h2 className="text-base sm:text-lg font-black text-slate-900 uppercase tracking-wide">
               {clinicName}
