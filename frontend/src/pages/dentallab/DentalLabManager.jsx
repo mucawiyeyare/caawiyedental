@@ -1,3 +1,4 @@
+import { brandPrintCss } from '../../utils/printBrand.js';
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   getDentalLabApi,
@@ -348,6 +349,7 @@ const printDentalLabStatement = ({ profile, orders, summary, fromDate, toDate, f
       body { padding: 0; }
       .print-bar { display: none; }
     }
+${brandPrintCss()}
   </style>
 </head>
 <body>

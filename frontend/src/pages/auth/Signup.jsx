@@ -120,7 +120,7 @@ const Signup = () => {
         <div className="text-center space-y-3">
           <div className="inline-block p-1 bg-gradient-to-tr from-amber-500 to-blue-600 rounded-full shadow-xl shadow-blue-500/20">
             <img
-              src="/logo.png"
+              src="/logo.svg"
               alt="Snab Dental MS"
               className="w-20 h-20 sm:w-24 sm:h-24 rounded-full object-cover bg-white"
             />

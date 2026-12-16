@@ -44,6 +44,8 @@ const ReceiptModal = ({ isOpen, onClose, payment }) => {
            line-height: 1.5; padding: 24px; max-width: 580px; margin: 0 auto; }
 
     /* ── Header ── */
+    body { border-top: 6px solid ${clinicColor || '#1d4ed8'}; border-radius: 6px;
+           box-shadow: 0 0 0 1px #e2e8f0; }
     .header { text-align: center; border-bottom: 1.5px dashed #cbd5e1;
                padding-bottom: 16px; margin-bottom: 16px; }
     .header img { width: 96px; height: 96px; border-radius: 6px;
@@ -59,7 +61,10 @@ const ReceiptModal = ({ isOpen, onClose, payment }) => {
 
     /* ── Info Box ── */
     .info-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px;
-                 padding: 12px 14px; margin-bottom: 14px; }
+                 padding: 12px 14px; margin-bottom: 14px;
+                 box-shadow: 0 2px 6px rgba(15,23,42,.06); }
+    .powered { text-align:center; font-size:8px; color:#cbd5e1; margin-top:10px;
+               letter-spacing:.12em; text-transform:uppercase; }
     .info-row { display: flex; justify-content: space-between; margin-bottom: 5px; }
     .info-row:last-child { margin-bottom: 0; }
     .info-label { color: #64748b; font-size: 11px; }
@@ -123,7 +128,7 @@ const ReceiptModal = ({ isOpen, onClose, payment }) => {
 
   <!-- Header -->
   <div class="header">
-    <img src="${clinicLogo}" alt="${clinicName}" onerror="this.src='/logo.png'" />
+    <img src="${clinicLogo}" alt="${clinicName}" onerror="this.src='/logo.svg'" />
     <div class="clinic-name">${clinicName}</div>
     <div class="clinic-subtitle">${clinicTagline}</div>
     <div class="clinic-address">${clinicAddress}</div>
@@ -241,6 +246,7 @@ const ReceiptModal = ({ isOpen, onClose, payment }) => {
     </div>
     <div class="footer-msg">Thank you for choosing ${clinicName}!</div>
     <div class="footer-note">Keep this receipt for your treatment and medical records.</div>
+    <div class="powered">Powered by SODMAS Dental Management</div>
   </div>
 
   <script>
@@ -309,7 +315,7 @@ const ReceiptModal = ({ isOpen, onClose, payment }) => {
             <img
               src={clinicLogo}
               alt={clinicName}
-              onError={(e) => { e.target.onerror = null; e.target.src = '/logo.png'; }}
+              onError={(e) => { e.target.onerror = null; e.target.src = '/logo.svg'; }}
               className="w-24 h-24 sm:w-28 sm:h-28 mx-auto rounded-md object-contain bg-white border border-slate-200 p-1.5 shadow-2xs mb-2.5"
             />
             <h2 className="text-base sm:text-lg font-black text-slate-900 uppercase tracking-wide">

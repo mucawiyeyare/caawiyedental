@@ -36,7 +36,7 @@ const PwaInstallModal = () => {
         <div className="p-6 space-y-4 text-xs">
           
           <div className="flex items-center gap-3.5 p-3.5 bg-blue-50 dark:bg-blue-950/40 border border-blue-200/80 dark:border-blue-900/50 rounded-2xl">
-            <img src="/logo.png" alt="SODMAS Logo" className="w-12 h-12 rounded-xl object-contain bg-white p-1 border border-blue-200 dark:border-slate-700 shadow-2xs shrink-0" />
+            <img src="/logo.svg" alt="SODMAS Logo" className="w-12 h-12 rounded-xl object-contain bg-white p-1 border border-blue-200 dark:border-slate-700 shadow-2xs shrink-0" />
             <div>
               <h4 className="font-bold text-slate-900 dark:text-white text-sm">SODMAS Platform</h4>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">Clinical practice & hospital management</p>

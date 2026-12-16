@@ -13,7 +13,7 @@ export const getClinicDetails = (tenant, user) => {
   const phone = (t.phone || clinic.phone || '').trim();
   const email = (t.email || clinic.email || '').trim();
   const website = (t.website || clinic.website || '').trim();
-  const logo = t.logo || clinic.logo || '/logo.png';
+  const logo = t.logo || clinic.logo || '/logo.svg';
   const primaryColor = t.primary_color || clinic.primary_color || '#1a56db';
 
   // Format Address & Phone line (Road and Number)

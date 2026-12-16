@@ -53,7 +53,16 @@ async function generateUniqueCode(model, field, prefix, padLength = 4, yearPrefi
   return candidate;
 }
 
-export const generatePatientNumber = (tenantId) => generateUniqueCode(Patient, 'patient_number', 'PAT', 4, false, tenantId);
+// Patient file numbers are plain numbers that start at 01 in every clinic: 01, 02, 03 ...
+export const generatePatientNumber = async (tenantId) => {
+  if (!tenantId) throw new Error('A clinic is required to generate a patient file number.');
+  const patients = await Patient.find({ tenant_id: tenantId }).select('patient_number').lean();
+  const max = patients.reduce((highest, p) => {
+    const match = String(p.patient_number || '').match(/(\d+)$/);
+    return match ? Math.max(highest, Number(match[1])) : highest;
+  }, 0);
+  return String(max + 1).padStart(2, '0');
+};
 export const generateVisitNumber = (tenantId) => generateUniqueCode(Visit, 'visit_number', 'VIS', 4, true, tenantId);
 export const generateReceiptNumber = (tenantId) => generateUniqueCode(Payment, 'receipt_number', 'REC', 5, true, tenantId);
 export const generateInvoiceNumber = (tenantId) => generateUniqueCode(Invoice, 'invoice_number', 'INV', 5, true, tenantId);

@@ -253,3 +253,114 @@ html.dark ::-webkit-scrollbar-thumb:hover {
     letter-spacing: normal;
   }
 }
+/* ========================================================================= */
+/* Design System: elevation, cards, surfaces                                 */
+/* ========================================================================= */
+
+:root {
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 14px -2px rgba(15, 23, 42, 0.07);
+  --shadow-card-hover: 0 2px 4px rgba(15, 23, 42, 0.05), 0 12px 28px -6px rgba(29, 78, 216, 0.18);
+  --shadow-pop: 0 20px 50px -12px rgba(15, 23, 42, 0.35);
+  --brand: #1d4ed8;
+}
+
+/* Reusable card primitives */
+.card {
+  background: #fff;
+  border: 1px solid #e8edf5;
+  border-radius: 1rem;
+  box-shadow: var(--shadow-card);
+  transition: box-shadow .2s ease, transform .2s ease, border-color .2s ease;
+}
+.card-hover:hover {
+  box-shadow: var(--shadow-card-hover);
+  transform: translateY(-2px);
+  border-color: #cfdcf5;
+}
+html.dark .card { background: #0f172a; border-color: #1e293b; box-shadow: 0 4px 18px rgba(0,0,0,.35); }
+
+/* Retrofit every existing white panel inside the app shell with the card look */
+main .bg-white[class*="rounded-"]:not(.rounded-full):not(table):not(button):not(input):not(select):not(textarea) {
+  box-shadow: var(--shadow-card);
+  border-color: #e8edf5;
+}
+main .bg-white[class*="rounded-2xl"],
+main .bg-white[class*="rounded-3xl"],
+main .bg-white[class*="rounded-xl"] {
+  transition: box-shadow .2s ease, transform .2s ease;
+}
+main .bg-white[class*="rounded-2xl"]:hover,
+main .bg-white[class*="rounded-3xl"]:hover {
+  box-shadow: var(--shadow-card-hover);
+}
+html.dark main .bg-white[class*="rounded-"] { box-shadow: 0 4px 18px rgba(0,0,0,.35); }
+
+/* Tables sit on a card too */
+.dental-table-container {
+  border-radius: 1rem !important;
+  border-color: #e8edf5;
+  box-shadow: var(--shadow-card);
+}
+.dental-table thead tr { background: linear-gradient(180deg, #f8fafc, #f1f5f9) !important; }
+.dental-table tbody tr:hover { background-color: #eff6ff !important; }
+html.dark .dental-table-container { background-color: #0f172a; border-color: #1e293b; }
+html.dark .dental-table thead tr { background: #111c33 !important; }
+html.dark .dental-table thead th { color: #94a3b8 !important; border-color: #1e293b; }
+html.dark .dental-table tbody tr { background-color: #0f172a !important; border-color: #1e293b; }
+html.dark .dental-table tbody tr:hover { background-color: #16233f !important; }
+html.dark .dental-table tbody td, html.dark .dental-table tfoot td { color: #e2e8f0; }
+html.dark .dental-table tfoot tr { background-color: #111c33; border-color: #1e293b; }
+
+/* Inputs: soft inset + focus ring */
+main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+main select, main textarea {
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.04);
+  transition: box-shadow .15s ease, border-color .15s ease;
+}
+main input:focus, main select:focus, main textarea:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+}
+
+/* Primary buttons gain depth */
+main button.bg-blue-600, main button.bg-blue-700, main button.bg-slate-900 {
+  box-shadow: 0 1px 2px rgba(15,23,42,.15), 0 6px 14px -4px rgba(37,99,235,.45);
+  transition: box-shadow .15s ease, transform .15s ease, background-color .15s ease;
+}
+main button.bg-blue-600:hover, main button.bg-blue-700:hover, main button.bg-slate-900:hover {
+  transform: translateY(-1px);
+}
+main button:active { transform: translateY(0); }
+
+/* Modals / dialogs: strong elevation */
+[role="dialog"], .modal-panel { box-shadow: var(--shadow-pop); }
+
+/* Header / topbar elevation */
+header { box-shadow: 0 1px 0 rgba(15,23,42,.04), 0 6px 18px -10px rgba(15,23,42,.15); }
+
+/* Subtle page entrance */
+@keyframes page-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+main > div { animation: page-in .25s ease both; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* ========================================================================= */
+/* Print: clean paper output for any window.print() / popup documents        */
+/* ========================================================================= */
+@media print {
+  .card, main .bg-white[class*="rounded-"], .dental-table-container {
+    box-shadow: none !important;
+    border: 1px solid #d5dbe6 !important;
+    break-inside: avoid;
+  }
+  .dental-table thead { display: table-header-group; }
+  .dental-table tr { break-inside: avoid; }
+  .dental-table-container { overflow: visible !important; }
+  .dental-table { min-width: 0 !important; }
+  main > div { animation: none !important; }
+  a[href]::after { content: none !important; }
+}

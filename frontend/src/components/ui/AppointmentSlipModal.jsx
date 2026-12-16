@@ -1,3 +1,4 @@
+import { brandPrintCss } from '../../utils/printBrand.js';
 import React from 'react';
 import { Printer, Calendar, Clock, User, Stethoscope, Phone, MapPin, X, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
@@ -65,6 +66,7 @@ const AppointmentSlipModal = ({ isOpen, onClose, appointment }) => {
 
     .footer { text-align: center; margin-top: 20px; padding-top: 12px; border-top: 1px dashed #cbd5e1; font-size: 9px; color: #94a3b8; }
     .barcode { font-family: 'Courier New', monospace; font-size: 11px; font-weight: 900; letter-spacing: 0.25em; color: #334155; margin-top: 4px; }
+${brandPrintCss()}
   </style>
 </head>
 <body>

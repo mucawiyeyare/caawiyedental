@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
+import BrandLogo from '../ui/BrandLogo.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { getAppointmentsApi, getVisitsApi, getInvoicesApi } from '../../api/endpoints.js';
 import {
@@ -56,7 +57,7 @@ const Sidebar = ({ isOpen, onClose, onOpenProfile, isCollapsed = false }) => {
     : (tenant?.primary_color || '#2563eb');
 
   const logoSrc = isSuperAdmin
-    ? '/logo.png'
+    ? null
     : (tenant?.logo || null);
 
   // Live database badge counts (badges appear only when there are active/pending items)
@@ -229,7 +230,7 @@ const Sidebar = ({ isOpen, onClose, onOpenProfile, isCollapsed = false }) => {
                     }}
                   />
                 ) : (
-                  <ToothLogo className="w-11 h-11 text-white" />
+                  <BrandLogo className="w-11 h-11 drop-shadow-[0_4px_8px_rgba(0,0,0,0.3)]" />
                 )}
               </div>
               <div className="leading-tight min-w-0">

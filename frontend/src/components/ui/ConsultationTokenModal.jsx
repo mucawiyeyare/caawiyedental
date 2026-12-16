@@ -1,3 +1,4 @@
+import { brandPrintCss } from '../../utils/printBrand.js';
 import React from 'react';
 import { Printer, ArrowLeft, X, CheckCircle2, Ticket } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
@@ -16,7 +17,9 @@ const ConsultationTokenModal = ({ isOpen, onClose, visit }) => {
   const handlePrint = () => {
     const patient = visit.patient_id || {};
     const doctor  = visit.doctor_id  || {};
-    const tokenNumber = visit.visit_number ? visit.visit_number.split('-').pop() : '01';
+    const tokenNumber = visit.doctor_queue_number
+      ? String(visit.doctor_queue_number).padStart(2, '0')
+      : (visit.visit_number?.split('-').pop() || '01');
 
     const printWindow = window.open('', '_blank', 'width=600,height=900');
     printWindow.document.write(`<!DOCTYPE html>
@@ -84,13 +87,14 @@ const ConsultationTokenModal = ({ isOpen, onClose, visit }) => {
     .footer { text-align: center; border-top: 1.5px dashed #e2e8f0; padding-top: 10px; }
     .footer-msg { font-size: 9px; color: #64748b; margin-bottom: 2px; }
     .footer-note { font-size: 8px; color: #94a3b8; font-style: italic; }
+${brandPrintCss()}
   </style>
 </head>
 <body>
 
   <!-- Clinic Header -->
   <div class="header">
-    <img src="${clinicLogo}" alt="${clinicName}" onerror="this.src='/logo.png'" />
+    <img src="${clinicLogo}" alt="${clinicName}" onerror="this.src='/logo.svg'" />
     <div class="clinic-name">${clinicName}</div>
     <div class="clinic-sub">Consultation Receipt &amp; Doctor Visit Pass</div>
     <div class="clinic-addr">${clinicAddress}</div>
@@ -156,7 +160,9 @@ const ConsultationTokenModal = ({ isOpen, onClose, visit }) => {
 
   const patient = visit.patient_id || {};
   const doctor = visit.doctor_id || {};
-  const tokenNumber = visit.visit_number ? visit.visit_number.split('-').pop() : '01';
+  const tokenNumber = visit.doctor_queue_number
+      ? String(visit.doctor_queue_number).padStart(2, '0')
+      : (visit.visit_number?.split('-').pop() || '01');
 
   return (
     <div
@@ -204,7 +210,7 @@ const ConsultationTokenModal = ({ isOpen, onClose, visit }) => {
             <img
               src={clinicLogo}
               alt={clinicName}
-              onError={(e) => { e.target.onerror = null; e.target.src = '/logo.png'; }}
+              onError={(e) => { e.target.onerror = null; e.target.src = '/logo.svg'; }}
               className="w-20 h-20 sm:w-24 sm:h-24 mx-auto rounded-md object-contain bg-white border border-slate-200 p-1.5 shadow-2xs mb-2"
             />
             <h2 className="text-sm sm:text-base font-black text-slate-900 uppercase tracking-tight">

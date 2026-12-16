@@ -1,3 +1,4 @@
+import { brandPrintCss } from '../../utils/printBrand.js';
 import React from 'react';
 import { Printer, CheckCircle, ArrowLeft, X, TestTube2, User, Stethoscope, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
@@ -134,9 +135,9 @@ export const printLabResultLetter = (labData, patientProp = null, tenant = null)
   } = normalized;
 
   const origin = window.location.origin;
-  const rawLogo = tenant?.logo || '/logo.png';
+  const rawLogo = tenant?.logo || '/logo.svg';
   const clinicLogo = rawLogo.startsWith('/') ? `${origin}${rawLogo}` : rawLogo;
-  const fallbackLogo = `${origin}/logo.png`;
+  const fallbackLogo = `${origin}/logo.svg`;
 
   const clinic = getClinicDetails(tenant);
   const clinicName = clinic.name;
@@ -581,6 +582,7 @@ export const printLabResultLetter = (labData, patientProp = null, tenant = null)
       font-size: 9.5px;
       color: #94a3b8;
     }
+${brandPrintCss()}
   </style>
 </head>
 <body>
@@ -782,7 +784,7 @@ const LabResultModal = ({ isOpen, onClose, labData, patient: patientProp }) => {
                 alt={clinicName}
                 onError={(e) => {
                   e.target.onerror = null;
-                  e.target.src = '/logo.png';
+                  e.target.src = '/logo.svg';
                 }}
                 className="w-20 h-20 sm:w-24 sm:h-24 rounded-md object-contain bg-white border border-slate-200 p-1.5 shadow-2xs shrink-0"
               />

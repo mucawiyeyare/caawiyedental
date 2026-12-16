@@ -1,3 +1,4 @@
+import { brandPrintCss } from '../../utils/printBrand.js';
 import React, { useState, useEffect, useRef } from 'react';
 import {
   getInvoicesApi,
@@ -334,6 +335,7 @@ const BillingManager = () => {
     .totals-row.main { border-top: 1px solid #334155; padding-top: 6px; font-weight: 800; font-size: 13px; color: #38bdf8; }
     .totals-row.balance { color: #f87171; font-weight: 800; font-size: 13px; border-top: 1px dashed #334155; padding-top: 6px; }
     .footer { text-align: center; font-size: 10px; color: #94a3b8; border-top: 1px solid #e2e8f0; padding-top: 12px; margin-top: 24px; }
+${brandPrintCss()}
   </style>
 </head>
 <body>
@@ -473,6 +475,7 @@ const BillingManager = () => {
     th.text-right { text-align: right; }
     th.text-center { text-align: center; }
     tfoot td { background: #f1f5f9; font-weight: 800; padding: 8px; border-top: 2px solid #cbd5e1; }
+${brandPrintCss()}
   </style>
 </head>
 <body>
