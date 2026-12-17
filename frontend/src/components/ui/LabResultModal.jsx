@@ -1,4 +1,3 @@
-import { brandPrintCss } from '../../utils/printBrand.js';
 import React from 'react';
 import { Printer, CheckCircle, ArrowLeft, X, TestTube2, User, Stethoscope, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
@@ -160,67 +159,19 @@ export const printLabResultLetter = (labData, patientProp = null, tenant = null)
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;');
 
-  const cardsHtml = tests
-    .map((t) => {
-      const resLower = (t.result || '').toLowerCase();
-      const isPos =
-        resLower.includes('positive') ||
-        (resLower.includes('reactive') && !resLower.includes('non-reactive'));
-      const isNeg = resLower.includes('negative') || resLower.includes('non-reactive');
-
-      const resultColor = isPos ? '#be123c' : isNeg ? '#1d4ed8' : '#1d4ed8';
-      const itemDate = new Date(t.result_date || resultDate).toLocaleString();
-
-      return `
-        <div class="result-card">
-          <div class="result-card-header">
-            <span class="test-title">${escapeHtml(t.test_name)}</span>
-            <span class="verified-pill">${escapeHtml(t.verification_status || verificationStatus || 'Verified')}</span>
-          </div>
-          <div class="result-inner-box">
-            <div class="result-line">
-              <span class="result-label">Test Result:</span>
-              <span class="result-val" style="color: ${resultColor};">${escapeHtml(t.result)}</span>
-            </div>
-            <div class="result-line">
-              <span class="result-label">Reference Range:</span>
-              <span class="result-ref">${escapeHtml(t.reference_range || 'Negative / Non-Reactive')}</span>
-            </div>
-            <div class="result-line">
-              <span class="result-label">Interpretation:</span>
-              <span class="result-interp">${escapeHtml(t.clinical_interpretation || 'Normal')}</span>
-            </div>
-          </div>
-          <div class="result-card-footer">
-            <span>Staff: <strong>${escapeHtml(t.performed_by || performedBy)}</strong></span>
-            <span>${escapeHtml(itemDate)}</span>
-          </div>
-        </div>
-      `;
-    })
-    .join('');
-
   const tableRowsHtml = tests
-    .map((t, idx) => {
-      const resLower = (t.result || '').toLowerCase();
-      const isPos =
-        resLower.includes('positive') ||
-        (resLower.includes('reactive') && !resLower.includes('non-reactive'));
-      const isNeg = resLower.includes('negative') || resLower.includes('non-reactive');
-
-      const badgeClass = isPos ? 'badge-pos' : isNeg ? 'badge-neg' : 'badge-info';
-
-      return `
+    .map(
+      (t, idx) => `
         <tr>
-          <td style="font-family: monospace; color: #64748b;">${idx + 1}</td>
-          <td style="font-weight: 800; color: #0f172a; font-size: 12.5px;">${escapeHtml(t.test_name)}</td>
-          <td><span class="outcome-badge ${badgeClass}">${escapeHtml(t.result)}</span></td>
-          <td style="color: #475569;">${escapeHtml(t.reference_range || 'Negative / Non-Reactive')}</td>
-          <td style="font-weight: 700; color: #1e293b;">${escapeHtml(t.clinical_interpretation || 'Normal')}</td>
-          <td><span class="verified-inline">✓ ${escapeHtml(t.verification_status || 'Verified')}</span></td>
+          <td>${idx + 1}</td>
+          <td class="strong">${escapeHtml(t.test_name)}</td>
+          <td class="strong">${escapeHtml(t.result)}</td>
+          <td>${escapeHtml(t.reference_range || 'Negative / Non-Reactive')}</td>
+          <td>${escapeHtml(t.clinical_interpretation || 'Normal')}</td>
+          <td>${escapeHtml(t.verification_status || verificationStatus || 'Verified')}</td>
         </tr>
-      `;
-    })
+      `
+    )
     .join('');
 
   const printWindow = window.open('', '_blank', 'width=820,height=1050');
@@ -236,357 +187,39 @@ export const printLabResultLetter = (labData, patientProp = null, tenant = null)
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Laboratory Result Letter – ${escapeHtml(patient.name || 'Patient')}</title>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
-    @page { size: A4 portrait; margin: 14mm; }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: 'Inter', Arial, sans-serif;
-      -webkit-print-color-adjust: exact !important;
-      print-color-adjust: exact !important;
-      color-adjust: exact !important;
-    }
-
-    body {
-      background: #ffffff;
-      color: #0f172a;
-      font-size: 12px;
-      line-height: 1.5;
-      padding: 16px;
-      max-width: 740px;
-      margin: 0 auto;
-    }
-
-    .letter-container {
-      border: 1px solid #e2e8f0;
-      border-radius: 20px;
-      padding: 24px 28px;
-      background: #ffffff;
-    }
-
-    /* Official Header with Dental Logo */
-    .header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 16px;
-      border-bottom: 2px solid #f1f5f9;
-      padding-bottom: 18px;
-      margin-bottom: 18px;
-    }
-
-    .header-left {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-    }
-
-    .clinic-logo {
-      width: 84px;
-      height: 84px;
-      border-radius: 6px;
-      object-fit: contain;
-      padding: 4px;
-      border: 1px solid #e2e8f0;
-      flex-shrink: 0;
-      background: #ffffff;
-    }
-
-    .clinic-name {
-      font-size: 18px;
-      font-weight: 900;
-      color: #0f172a;
-      text-transform: uppercase;
-      letter-spacing: -0.01em;
-    }
-
-    .clinic-subtitle {
-      font-size: 11px;
-      font-weight: 800;
-      color: #d97706;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      margin-top: 2px;
-    }
-
-    .clinic-address {
-      font-size: 10.5px;
-      color: #64748b;
-      margin-top: 3px;
-    }
-
-    .file-badge {
-      background: #eff6ff;
-      border: 1px solid #dbeafe;
-      border-radius: 14px;
-      padding: 10px 14px;
-      text-align: right;
-      flex-shrink: 0;
-    }
-
-    .file-badge-label {
-      font-size: 9px;
-      font-weight: 800;
-      color: #2563eb;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      display: block;
-    }
-
-    .file-badge-val {
-      font-family: 'Courier New', monospace;
-      font-size: 15px;
-      font-weight: 900;
-      color: #1e3a8a;
-      display: block;
-      margin-top: 2px;
-    }
-
-    .file-badge-sub {
-      font-size: 9.5px;
-      color: #475569;
-      font-family: 'Courier New', monospace;
-      display: block;
-      margin-top: 2px;
-    }
-
-    /* Patient Bio Grid */
-    .patient-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 12px 16px;
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
-      border-radius: 14px;
-      padding: 14px 16px;
-      margin-bottom: 18px;
-    }
-
-    .bio-label {
-      font-size: 9.5px;
-      font-weight: 700;
-      color: #94a3b8;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      display: block;
-    }
-
-    .bio-val {
-      font-size: 12px;
-      font-weight: 700;
-      color: #0f172a;
-      margin-top: 2px;
-      display: block;
-    }
-
-    /* Section Heading */
-    .section-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 12px;
-    }
-
-    .section-title {
-      font-size: 14px;
-      font-weight: 800;
-      color: #0f172a;
-    }
-
-    .section-meta {
-      font-size: 10.5px;
-      font-weight: 600;
-      color: #64748b;
-    }
-
-    /* Highlighted Lab Result Card (matches UI card style) */
-    .cards-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 12px;
-      margin-bottom: 18px;
-    }
-
-    .result-card {
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
-      border-radius: 16px;
-      padding: 16px;
-    }
-
-    .result-card-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 10px;
-    }
-
-    .test-title {
-      font-size: 15px;
-      font-weight: 800;
-      color: #0f172a;
-    }
-
-    .verified-pill {
-      background: #ecfdf5;
-      color: #047857;
-      border: 1px solid #a7f3d0;
-      font-size: 10.5px;
-      font-weight: 700;
-      padding: 3px 12px;
-      border-radius: 999px;
-    }
-
-    .result-inner-box {
-      background: #ffffff;
-      border: 1px solid #f1f5f9;
-      border-radius: 12px;
-      padding: 12px 14px;
-      margin-bottom: 10px;
-    }
-
-    .result-line {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 4px 0;
-      font-size: 12px;
-    }
-
-    .result-label {
-      color: #64748b;
-      font-weight: 500;
-    }
-
-    .result-val {
-      font-family: 'Courier New', monospace;
-      font-weight: 800;
-      font-size: 13px;
-    }
-
-    .result-ref {
-      color: #64748b;
-      font-size: 11.5px;
-    }
-
-    .result-interp {
-      color: #1e293b;
-      font-weight: 700;
-      font-size: 11.5px;
-    }
-
-    .result-card-footer {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 10.5px;
-      color: #94a3b8;
-      padding-top: 4px;
-    }
-
-    /* Summary Table */
-    .results-table {
-      width: 100%;
-      border-collapse: collapse;
-      margin-bottom: 18px;
-      border: 1px solid #e2e8f0;
-      border-radius: 12px;
-      overflow: hidden;
-    }
-
-    .results-table th {
-      background: #f1f5f9;
-      padding: 9px 12px;
-      text-align: left;
-      font-size: 10px;
-      font-weight: 700;
-      text-transform: uppercase;
-      color: #475569;
-      border-bottom: 1px solid #e2e8f0;
-    }
-
-    .results-table td {
-      padding: 10px 12px;
-      border-bottom: 1px solid #f1f5f9;
-      font-size: 11.5px;
-    }
-
-    .outcome-badge {
-      display: inline-block;
-      padding: 2px 9px;
-      border-radius: 999px;
-      font-weight: 800;
-      font-size: 11px;
-      font-family: 'Courier New', monospace;
-    }
-
-    .badge-pos { background: #ffe4e6; color: #9f1239; border: 1px solid #fecdd3; }
-    .badge-neg { background: #dbeafe; color: #1e40af; border: 1px solid #bfdbfe; }
-    .badge-info { background: #f1f5f9; color: #0f172a; border: 1px solid #e2e8f0; }
-
-    .verified-inline {
-      color: #059669;
-      font-weight: 700;
-      font-size: 10.5px;
-    }
-
-    .notes-box {
-      background: #fffbeb;
-      border: 1px solid #fde68a;
-      border-radius: 12px;
-      padding: 10px 14px;
-      font-size: 11px;
-      color: #92400e;
-      margin-bottom: 18px;
-    }
-
-    /* Signatures */
-    .signatures {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
-      margin-top: 28px;
-      padding-top: 16px;
-      border-top: 1px dashed #cbd5e1;
-    }
-
-    .sig-block {
-      width: 210px;
-      text-align: center;
-    }
-
-    .sig-line {
-      border-bottom: 1px solid #94a3b8;
-      height: 28px;
-      margin-bottom: 6px;
-    }
-
-    .sig-name {
-      font-size: 11px;
-      font-weight: 800;
-      color: #1e293b;
-    }
-
-    .sig-role {
-      font-size: 9.5px;
-      color: #64748b;
-    }
-
-    .footer {
-      text-align: center;
-      margin-top: 18px;
-      padding-top: 10px;
-      border-top: 1px solid #f1f5f9;
-      font-size: 9.5px;
-      color: #94a3b8;
-    }
-${brandPrintCss()}
+    @page { size: A4 portrait; margin: 0; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, Helvetica, sans-serif; color: #000; }
+    body { background: #fff; font-size: 12px; line-height: 1.4; padding: 12mm; max-width: 210mm; margin: 0 auto; }
+    .header { text-align: center; border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 12px; }
+    .header-left { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .clinic-logo { width: 84px; height: 84px; object-fit: contain; filter: grayscale(1) contrast(1.3); flex-shrink: 0; }
+    .clinic-name { font-size: 18px; font-weight: 700; text-transform: uppercase; }
+    .clinic-subtitle { font-size: 12px; font-weight: 700; text-transform: uppercase; }
+    .clinic-address { font-size: 11px; }
+    .file-info { display: flex; justify-content: space-between; align-items: baseline; margin-top: 8px; }
+    .file-info .bio-label, .file-info .bio-val { display: inline; }
+    .patient-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px 16px; margin-bottom: 14px; }
+    .bio-label { display: block; font-size: 10px; text-transform: uppercase; }
+    .bio-val { display: block; font-size: 12.5px; font-weight: 700; }
+    .section-header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 6px; }
+    .section-title { font-size: 14px; font-weight: 700; }
+    .results-table { width: 100%; border-collapse: collapse; }
+    .results-table th, .results-table td { border: 1px solid #000; padding: 5px 8px; text-align: left; font-size: 12px; }
+    .results-table th { font-size: 10.5px; text-transform: uppercase; }
+    thead { display: table-header-group; }
+    tr, .signatures { break-inside: avoid; page-break-inside: avoid; }
+    .strong { font-weight: 700; }
+    .notes-box { margin-top: 10px; }
+    .signatures { display: flex; justify-content: space-between; margin-top: 30px; }
+    .sig-block { width: 230px; text-align: center; }
+    .sig-line { border-bottom: 1px solid #000; height: 28px; margin-bottom: 4px; }
+    .sig-name { font-weight: 700; }
+    .sig-role { font-size: 10px; }
+    .footer { text-align: center; margin-top: 16px; font-size: 10px; }
   </style>
 </head>
 <body>
-  <div class="letter-container">
+  <div>
     <!-- Official Clinic Header with Dental Logo -->
     <div class="header">
       <div class="header-left">
@@ -603,10 +236,10 @@ ${brandPrintCss()}
         </div>
       </div>
 
-      <div class="file-badge">
-        <span class="file-badge-label">Patient File Number</span>
-        <span class="file-badge-val">${escapeHtml(patient.patient_number || 'N/A')}</span>
-        <span class="file-badge-sub">Ref: ${escapeHtml(requestNumber)}</span>
+      <div class="file-info">
+        <span><span class="bio-label">Patient File Number: </span>
+        <span class="bio-val">${escapeHtml(patient.patient_number || 'N/A')}</span></span>
+        <span>Ref: ${escapeHtml(requestNumber)}</span>
       </div>
     </div>
 
@@ -638,17 +271,12 @@ ${brandPrintCss()}
       </div>
     </div>
 
-    <!-- Laboratory Results Archive Card(s) -->
+    <!-- Laboratory Results: all tests in one table -->
     <div class="section-header">
       <span class="section-title">Laboratory Diagnostic Result</span>
-      <span class="section-meta">${escapeHtml(reason)}${visitNumber ? ` • Visit: ${escapeHtml(visitNumber)}` : ''}</span>
+      <span>${escapeHtml(reason)}${visitNumber ? ` • Visit: ${escapeHtml(visitNumber)}` : ''}</span>
     </div>
 
-    <div class="cards-grid">
-      ${cardsHtml}
-    </div>
-
-    ${tests.length > 1 ? `
     <table class="results-table">
       <thead>
         <tr>
@@ -664,7 +292,6 @@ ${brandPrintCss()}
         ${tableRowsHtml}
       </tbody>
     </table>
-    ` : ''}
 
     ${notes ? `
     <div class="notes-box">
