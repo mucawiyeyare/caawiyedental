@@ -98,7 +98,16 @@ export const normalizeLabLetterData = (labData, patientProp = null) => {
     ];
   }
 
+  const feeByRequest = new Map();
+  (isArray ? labData : [firstItem]).forEach((item, i) => {
+    const request = item.request_id && typeof item.request_id === 'object' ? item.request_id : null;
+    const key = String(request?._id || item.request_id || item._id || i);
+    feeByRequest.set(key, Number(request?.total_cost ?? item.total_cost ?? item.cost) || 0);
+  });
+  const labCost = [...feeByRequest.values()].reduce((sum, fee) => sum + fee, 0);
+
   return {
+    labCost,
     patient: rawPatient,
     doctorName: formattedDoctor,
     requestNumber,
@@ -130,7 +139,8 @@ export const printLabResultLetter = (labData, patientProp = null, tenant = null)
     resultDate,
     verificationStatus,
     notes,
-    tests
+    tests,
+    labCost
   } = normalized;
 
   const origin = window.location.origin;
@@ -192,7 +202,7 @@ export const printLabResultLetter = (labData, patientProp = null, tenant = null)
     body { background: #fff; font-size: 12px; line-height: 1.4; padding: 12mm; max-width: 210mm; margin: 0 auto; }
     .header { text-align: center; border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 12px; }
     .header-left { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-    .clinic-logo { width: 84px; height: 84px; object-fit: contain; filter: grayscale(1) contrast(1.3); flex-shrink: 0; }
+    .clinic-logo { width: 84px; height: 84px; object-fit: contain; flex-shrink: 0; }
     .clinic-name { font-size: 18px; font-weight: 700; text-transform: uppercase; }
     .clinic-subtitle { font-size: 12px; font-weight: 700; text-transform: uppercase; }
     .clinic-address { font-size: 11px; }
@@ -210,6 +220,7 @@ export const printLabResultLetter = (labData, patientProp = null, tenant = null)
     tr, .signatures { break-inside: avoid; page-break-inside: avoid; }
     .strong { font-weight: 700; }
     .notes-box { margin-top: 10px; }
+    .cost-box { width: fit-content; margin: 8px 0 0 auto; border: 1px solid #000; padding: 4px 12px; font-size: 12px; font-weight: 700; }
     .signatures { display: flex; justify-content: space-between; margin-top: 30px; }
     .sig-block { width: 230px; text-align: center; }
     .sig-line { border-bottom: 1px solid #000; height: 28px; margin-bottom: 4px; }
@@ -292,6 +303,8 @@ export const printLabResultLetter = (labData, patientProp = null, tenant = null)
         ${tableRowsHtml}
       </tbody>
     </table>
+
+    ${labCost > 0 ? `<div class="cost-box">Lab Cost: $${labCost.toFixed(2)}</div>` : ''}
 
     ${notes ? `
     <div class="notes-box">

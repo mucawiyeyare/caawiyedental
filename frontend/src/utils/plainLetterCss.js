@@ -10,7 +10,7 @@ export const plainLetterCss = () => `
     html, body { background: #fff !important; }
     .header { text-align: center; border-bottom: 2px solid #000 !important; padding-bottom: 10px; margin-bottom: 12px; }
     .header img { display: block; width: 84px; height: 84px; object-fit: contain; margin: 0 auto 4px;
-        padding: 0; filter: grayscale(1) contrast(1.3); }
+        padding: 0; }
     table { width: 100%; border-collapse: collapse; }
     thead { display: table-header-group; }
     tr, .sign-line { break-inside: avoid; page-break-inside: avoid; }

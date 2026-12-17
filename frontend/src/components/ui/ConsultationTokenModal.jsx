@@ -215,7 +215,7 @@ ${plainLetterCss()}
               src={clinicLogo}
               alt={clinicName}
               onError={(e) => { e.target.onerror = null; e.target.src = '/logo.svg'; }}
-              className="w-20 h-20 mx-auto object-contain grayscale contrast-125 mb-1"
+              className="w-20 h-20 mx-auto object-contain mb-1"
             />
             <h2 className="text-base font-black uppercase">{clinicName}</h2>
             <p className="text-[11px] font-bold uppercase">Consultation Receipt &amp; Doctor Visit Pass</p>
