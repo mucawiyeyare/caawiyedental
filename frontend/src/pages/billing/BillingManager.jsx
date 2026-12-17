@@ -1,4 +1,4 @@
-import { brandPrintCss } from '../../utils/printBrand.js';
+import { plainLetterCss } from '../../utils/plainLetterCss.js';
 import React, { useState, useEffect, useRef } from 'react';
 import {
   getInvoicesApi,
@@ -315,7 +315,7 @@ const BillingManager = () => {
   <title>Invoice – ${inv.invoice_number}</title>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
-    @page { size: A4 portrait; margin: 15mm; }
+    @page { size: A4 portrait; margin: 0; }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', Arial, sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     body { background: #ffffff; color: #1e293b; font-size: 12px; line-height: 1.5; padding: 20px; max-width: 720px; margin: 0 auto; }
     .header { text-align: center; border-bottom: 2px solid #2563eb; padding-bottom: 14px; margin-bottom: 16px; }
@@ -335,11 +335,13 @@ const BillingManager = () => {
     .totals-row.main { border-top: 1px solid #334155; padding-top: 6px; font-weight: 800; font-size: 13px; color: #38bdf8; }
     .totals-row.balance { color: #f87171; font-weight: 800; font-size: 13px; border-top: 1px dashed #334155; padding-top: 6px; }
     .footer { text-align: center; font-size: 10px; color: #94a3b8; border-top: 1px solid #e2e8f0; padding-top: 12px; margin-top: 24px; }
-${brandPrintCss()}
+${plainLetterCss()}
+    body { padding: 12mm !important; }
   </style>
 </head>
 <body>
   <div class="header">
+    <img src="${clinic.logo}" alt="${clinicName}" onerror="this.onerror=null;this.src='/logo.svg'" />
     <h1 class="clinic-name">${clinicName}</h1>
     <div class="clinic-subtitle">Official Patient Billing Statement</div>
     <div class="clinic-meta">${clinicAddress} • Tel: ${clinicPhone}</div>
@@ -403,10 +405,10 @@ ${brandPrintCss()}
   </div>
 
   <div style="display: flex; justify-content: space-between; margin-top: 36px; padding: 0 20px;">
-    <div style="text-align: center; border-top: 1px solid #cbd5e1; width: 160px; padding-top: 6px; font-size: 10px; color: #64748b;">
+    <div class="sign-line" style="text-align: center; width: 160px; padding-top: 6px; font-size: 10px; color: #64748b;">
       Patient / Guardian Signature
     </div>
-    <div style="text-align: center; border-top: 1px solid #cbd5e1; width: 160px; padding-top: 6px; font-size: 10px; color: #64748b;">
+    <div class="sign-line" style="text-align: center; width: 160px; padding-top: 6px; font-size: 10px; color: #64748b;">
       Authorized Cashier / Doctor
     </div>
   </div>
@@ -475,11 +477,12 @@ ${brandPrintCss()}
     th.text-right { text-align: right; }
     th.text-center { text-align: center; }
     tfoot td { background: #f1f5f9; font-weight: 800; padding: 8px; border-top: 2px solid #cbd5e1; }
-${brandPrintCss()}
+${plainLetterCss()}
   </style>
 </head>
 <body>
   <div class="header">
+    <img src="${clinic.logo}" alt="${clinicName}" onerror="this.onerror=null;this.src='/logo.svg'" />
     <div class="clinic-name">${clinicName}</div>
     <div style="font-weight: 700; color: #d97706; text-transform: uppercase; font-size: 11px;">Consolidated Invoices & Billing Ledger</div>
     <div class="clinic-meta">${clinicAddress} • Tel: ${clinicPhone} • Report Date: ${new Date().toLocaleDateString()}</div>

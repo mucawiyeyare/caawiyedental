@@ -1,4 +1,5 @@
 import React from 'react';
+import { plainLetterCss } from '../../utils/plainLetterCss.js';
 import { Printer, CheckCircle, ArrowLeft, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { getClinicDetails } from '../../utils/clinicInfo.js';
@@ -32,7 +33,7 @@ const ReceiptModal = ({ isOpen, onClose, payment }) => {
   <title>Receipt – ${payment.receipt_number || ''}</title>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
-    @page { size: A4 portrait; margin: 14mm 12mm; }
+    @page { size: A4 portrait; margin: 0; }
 
     * { box-sizing: border-box; margin: 0; padding: 0;
         font-family: 'Inter', Arial, sans-serif;
@@ -122,6 +123,8 @@ const ReceiptModal = ({ isOpen, onClose, payment }) => {
     .confirmed-badge svg { width: 13px; height: 13px; }
     .footer-msg { font-size: 10px; color: #64748b; margin-bottom: 2px; }
     .footer-note { font-size: 9px; color: #94a3b8; font-style: italic; }
+${plainLetterCss()}
+    body { padding: 12mm !important; }
   </style>
 </head>
 <body>

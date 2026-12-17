@@ -1,6 +1,6 @@
-import { brandPrintCss } from '../../utils/printBrand.js';
+import { plainLetterCss } from '../../utils/plainLetterCss.js';
 import React from 'react';
-import { Printer, ArrowLeft, X, CheckCircle2, Ticket } from 'lucide-react';
+import { Printer, ArrowLeft, X, Ticket } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { getClinicDetails } from '../../utils/clinicInfo.js';
 
@@ -12,7 +12,6 @@ const ConsultationTokenModal = ({ isOpen, onClose, visit }) => {
   const clinicName = clinic.name;
   const clinicAddress = clinic.contactLine;
   const clinicLogo = clinic.logo;
-  const clinicColor = clinic.primaryColor;
 
   const handlePrint = () => {
     const patient = visit.patient_id || {};
@@ -29,7 +28,7 @@ const ConsultationTokenModal = ({ isOpen, onClose, visit }) => {
   <title>Doctor Token – ${visit.visit_number || ''}</title>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
-    @page { size: A5 portrait; margin: 12mm; }
+    @page { size: A5 portrait; margin: 0; }
 
     * { box-sizing: border-box; margin: 0; padding: 0;
         font-family: 'Inter', Arial, sans-serif;
@@ -87,7 +86,12 @@ const ConsultationTokenModal = ({ isOpen, onClose, visit }) => {
     .footer { text-align: center; border-top: 1.5px dashed #e2e8f0; padding-top: 10px; }
     .footer-msg { font-size: 9px; color: #64748b; margin-bottom: 2px; }
     .footer-note { font-size: 8px; color: #94a3b8; font-style: italic; }
-${brandPrintCss()}
+${plainLetterCss()}
+    body { padding: 10mm !important; }
+    .token-box { text-align: center; padding: 6px 0 10px; margin-bottom: 14px; }
+    .token-label { font-size: 14px; font-weight: 700; letter-spacing: 0.25em; }
+    .token-number { font-size: 120px; font-weight: 900; line-height: 1.05; letter-spacing: 0; margin: 4px 0; }
+    .token-visit { font-size: 11px; font-weight: 400; margin-top: 0; }
   </style>
 </head>
 <body>
@@ -102,8 +106,8 @@ ${brandPrintCss()}
 
   <!-- Token -->
   <div class="token-box">
-    <div class="token-label">Patient Queue Token</div>
-    <div class="token-number">#${tokenNumber}</div>
+    <div class="token-label">YOUR NUMBER</div>
+    <div class="token-number">${tokenNumber}</div>
     <div class="token-visit">Visit ID: ${visit.visit_number || '—'}</div>
   </div>
 
@@ -202,88 +206,68 @@ ${brandPrintCss()}
           </div>
         </div>
 
-        {/* Printable Token Body */}
-        <div id="token-printable-area" className="p-6 sm:p-7 text-slate-800 bg-white text-xs space-y-4">
-          
+        {/* Printable Token Body: plain black on white, like the printed letters */}
+        <div id="token-printable-area" className="p-6 sm:p-7 bg-white text-black text-xs space-y-4">
+
           {/* Clinic Header with Official Logo */}
-          <div className="text-center border-b border-dashed border-slate-300 pb-3">
+          <div className="text-center border-b-2 border-black pb-3">
             <img
               src={clinicLogo}
               alt={clinicName}
               onError={(e) => { e.target.onerror = null; e.target.src = '/logo.svg'; }}
-              className="w-20 h-20 sm:w-24 sm:h-24 mx-auto rounded-md object-contain bg-white border border-slate-200 p-1.5 shadow-2xs mb-2"
+              className="w-20 h-20 mx-auto object-contain grayscale contrast-125 mb-1"
             />
-            <h2 className="text-sm sm:text-base font-black text-slate-900 uppercase tracking-tight">
-              {clinicName}
-            </h2>
-            <p className="text-[10px] font-bold uppercase" style={{ color: clinicColor }}>Consultation Receipt & Doctor Visit Pass</p>
-            <p className="text-[10px] text-slate-400">{clinicAddress}</p>
+            <h2 className="text-base font-black uppercase">{clinicName}</h2>
+            <p className="text-[11px] font-bold uppercase">Consultation Receipt &amp; Doctor Visit Pass</p>
+            <p className="text-[11px]">{clinicAddress}</p>
           </div>
 
-          {/* Big Queue Token Box */}
-          <div className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-2xl p-4 text-center shadow-md space-y-1">
-            <span className="text-[10px] font-bold tracking-widest uppercase text-blue-200">Patient Queue Token</span>
-            <div className="text-4xl sm:text-5xl font-black tracking-tight font-mono">
-              #{tokenNumber}
-            </div>
-            <span className="text-xs font-semibold text-blue-100 font-mono block">
-              Visit ID: {visit.visit_number}
-            </span>
+          {/* Big Queue Number */}
+          <div className="text-center">
+            <span className="text-sm font-bold tracking-[0.25em] uppercase">Your Number</span>
+            <div className="text-8xl font-black leading-tight">{tokenNumber}</div>
+            <span className="text-[11px] block">Visit ID: {visit.visit_number || '—'}</span>
           </div>
 
           {/* Patient & Doctor Assignment Info */}
-          <div className="bg-slate-50 rounded-2xl p-3.5 border border-slate-200/80 space-y-2 text-xs">
-            <div className="flex justify-between items-start pb-2 border-b border-slate-200">
-              <div>
-                <span className="text-[10px] font-bold text-slate-400 uppercase block">Patient Name</span>
-                <span className="font-bold text-slate-900 text-sm">{patient.name || 'Walk-in Patient'}</span>
-                <span className="text-[10px] text-slate-500 block font-mono">ID: {patient.patient_number}</span>
-              </div>
-              <div className="text-right">
-                <span className="text-[10px] font-bold text-slate-400 uppercase block">Age / Gender</span>
-                <span className="font-semibold text-slate-700">{patient.age ? `${patient.age} yrs` : '—'} • {patient.gender || '—'}</span>
-              </div>
+          <div className="grid grid-cols-2 gap-x-4 gap-y-3">
+            <div>
+              <span className="text-[10px] uppercase block">Patient Name</span>
+              <span className="font-bold text-sm">{patient.name || 'Walk-in Patient'}</span>
+              <span className="text-[11px] block">ID: {patient.patient_number || 'N/A'}</span>
             </div>
-
-            <div className="flex justify-between items-center pt-1">
-              <div>
-                <span className="text-[10px] font-bold text-slate-400 uppercase block">Assigned Doctor</span>
-                <span className="font-bold text-blue-700 text-xs">
-                  Dr. {doctor.full_name || doctor.username || 'Dental Surgeon'}
-                </span>
-              </div>
-              <div className="text-right">
-                <span className="text-[10px] font-bold text-slate-400 uppercase block">Consultation Fee</span>
-                <span className="font-mono font-black text-emerald-600 text-sm">
-                  {Number(visit.consultation_fee ?? 0) > 0
-                    ? `$${Number(visit.consultation_fee).toFixed(2)} (${visit.consultation_paid ? 'PAID' : 'UNPAID'})`
-                    : '$0.00 (FREE)'}
-                </span>
-              </div>
+            <div className="text-right">
+              <span className="text-[10px] uppercase block">Age / Gender</span>
+              <span className="font-bold">{patient.age ? `${patient.age} yrs` : '—'} • {patient.gender || '—'}</span>
+            </div>
+            <div>
+              <span className="text-[10px] uppercase block">Assigned Doctor</span>
+              <span className="font-bold">Dr. {doctor.full_name || doctor.username || 'Dental Surgeon'}</span>
+            </div>
+            <div className="text-right">
+              <span className="text-[10px] uppercase block">Consultation Fee</span>
+              <span className="font-bold">
+                {Number(visit.consultation_fee ?? 0) > 0
+                  ? `$${Number(visit.consultation_fee).toFixed(2)} (${visit.consultation_paid ? 'PAID' : 'UNPAID'})`
+                  : '$0.00 (FREE)'}
+              </span>
             </div>
           </div>
 
           {/* Reason / Complaint */}
-          <div className="bg-white p-3 rounded-xl border border-slate-100 text-xs space-y-1">
-            <span className="text-[10px] font-bold text-slate-400 uppercase block">Reason for Visit</span>
-            <p className="font-semibold text-slate-800">{visit.reason || visit.complaint || 'General Dental Examination'}</p>
+          <div>
+            <span className="text-[10px] uppercase block">Reason for Visit</span>
+            <p className="font-bold">{visit.reason || visit.complaint || 'General Dental Examination'}</p>
           </div>
 
-          {/* Instructions Box */}
-          <div className="p-3 bg-amber-50 rounded-xl border border-amber-200/60 text-[11px] text-amber-900 space-y-1">
-            <div className="flex items-center gap-1.5 font-bold text-amber-800">
-              <CheckCircle2 className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-              Patient Instructions:
-            </div>
-            <p>
-              Please proceed to the waiting area. Hand this consultation token slip directly to <strong>Dr. {doctor.full_name || 'Hassan Ali'}</strong> when your token number is called.
-            </p>
-          </div>
+          {/* Instructions */}
+          <p className="text-[11px]">
+            Please proceed to the waiting area. Hand this consultation token slip directly to <strong>Dr. {doctor.full_name || doctor.username || 'Dental Surgeon'}</strong> when your token number is called.
+          </p>
 
           {/* Footer with Timestamp */}
-          <div className="text-center pt-2 border-t border-dashed border-slate-200 text-[10px] text-slate-400 space-y-0.5">
+          <div className="text-center pt-2 text-[10px]">
             <p>Issued at: {new Date(visit.visit_date || Date.now()).toLocaleString()}</p>
-            <p className="font-medium text-slate-500">{clinicName} • Mogadishu</p>
           </div>
 
         </div>
